@@ -1,20 +1,120 @@
 # EventsU
 
-An interactive 3D event map of the University of Nebraska–Lincoln campus.
+An interactive 3D event map of the University of Nebraska–Lincoln campus: holographic buildings from
+OpenStreetMap, glowing event markers, and a filterable list of what's happening on City Campus and East Campus.
 
-> Work in progress — step 3 of 4 (real event feeds). Mobile polish and East Campus toggle come in step 4.
+Not an official UNL site. Map data © OpenStreetMap contributors (ODbL).
+
+## Run it
+
+Needs Node.js 20 or newer.
 
 ```bash
 npm install
-npm run dev                         # http://localhost:5173
-npm run fetch-events                # refresh public/data/events.json from all sources (~30 s)
-npm run fetch-events -- --cached    # re-match locations only, after editing data/aliases.json
-npm run fetch-osm                   # re-download buildings/streets from OpenStreetMap
-npm run sample-events               # regenerate labelled sample data (open the app with ?sample)
 ```
 
-Event sources: events.unl.edu (JSON), NvolveU public iCalendar feed, huskers.com schedule data (home events only).
-Location matching is controlled by `data/aliases.json`; anything that doesn't match is listed in
-`data/unmatched-locations.json`.
+```bash
+npm run dev
+```
 
-Map data © OpenStreetMap contributors (ODbL). Not an official UNL site.
+Open http://localhost:5173. To build a static site into `dist/` (it works from any folder or sub-path,
+e.g. GitHub Pages):
+
+```bash
+npm run build
+```
+
+```bash
+npm run preview
+```
+
+## Refresh the events
+
+The browser never calls the event sites. A script downloads every source and writes one file,
+`public/data/events.json`. Run it whenever you want fresh data (it takes about a minute because it
+waits 5 seconds between requests to events.unl.edu, as that site's robots.txt asks):
+
+```bash
+npm run fetch-events
+```
+
+It fetches 7 days back and 90 days ahead, removes duplicates, matches each location to a building, and
+prints a summary. If a source fails, its previous events are kept and the app's data badge shows
+"Feed issue". Raw downloads are cached in `.cache/`.
+
+### Fixing locations
+
+Locations are matched to buildings only through names: the building's own OpenStreetMap name, plus the
+aliases in **`data/aliases.json`**. Nothing is ever guessed. Events that don't match appear in the list
+under "Not on the map" (online, off campus, or unmatched), and their location texts are written to
+`data/unmatched-locations.json`, most common first.
+
+To place one, add an alias to the right building in `data/aliases.json` (the file explains the format;
+building ids like `way:70870925` are OpenStreetMap ids; search for the building's name in
+`public/data/city-buildings.geojson`, or click the building on openstreetmap.org), then re-run matching without downloading again:
+
+```bash
+npm run fetch-events -- --cached
+```
+
+The `online` and `offCampus` lists in the same file hold patterns for virtual and off-campus events.
+
+## Sources
+
+| Source | What is used | Notes |
+| --- | --- | --- |
+| events.unl.edu | Monthly JSON (`/YYYY/MM/?format=json`); ICS and RSS also exist | Closures, deadlines, holidays and cancelled events are skipped. |
+| NvolveU (unl.campuslabs.com/engage) | Public iCalendar feed `engage/events.ics` | Student organization events. The site's robots.txt disallows `/engage/api/`, so the JSON API is not used. The feed covers roughly the next 30 days. |
+| huskers.com | The schedule data the site itself loads (`website-api/schedule-events`) | No ICS or RSS is offered. **Home events only**, including off-campus home venues such as Pinnacle Bank Arena and Haymarket Park. |
+
+No source needs a login. If one ever did, it would not be worked around; the app supports clearly
+labelled sample data for that case (see below).
+
+## Using the map
+
+- Drag to pan, scroll or pinch to zoom, right-drag or Ctrl-drag (two fingers on phones) to rotate and tilt.
+  The buttons on the right zoom, reset north, switch 2D/3D and reset the view.
+- **City / East** at the top switches campus.
+- Time range: Day, Week (Sunday–Saturday) or Month, with arrows, a date picker and Today. All times are
+  America/Chicago.
+- Category chips filter the list and map; Alt-click or double-click a chip to show only that category.
+- Sort by start time, name or building. Press `/` to jump to search.
+- Click a marker, building or list item to fly there and open its card. Markers cluster when zoomed out;
+  a building with several events shows a count and lists them.
+- A repeating event shows one marker per day but one entry in the list.
+- The camera is kept in the URL hash and the filters in the query string, so any view can be bookmarked
+  or shared (e.g. `?campus=east&range=month&cats=sports`).
+- On phones the list is a bottom sheet: drag or tap its handle to resize it.
+
+## Other commands
+
+```bash
+npm run fetch-osm        # re-download buildings, streets and grounds from OpenStreetMap (Overpass API)
+npm run sample-events    # regenerate public/data/events.sample.json; open the app with ?sample to use it
+npm run typecheck
+```
+
+Building heights come from the OSM `height` tag, else `building:levels` × 3.5 m, else an estimate by
+building type (marked `heightEstimated`).
+
+## Files
+
+```
+data/aliases.json             building aliases, online and off-campus patterns (edit this)
+data/unmatched-locations.json locations that matched nothing (written by fetch-events)
+public/data/*.geojson         OSM buildings, roads, grounds and campus outlines per campus
+public/data/events.json       all events, written by fetch-events
+public/fonts/                 self-hosted map label glyphs
+scripts/fetch-events.ts       downloads the sources and writes events.json
+scripts/sources/              one adapter per source
+scripts/lib/                  iCalendar parser, text cleanup, location matcher, categories
+scripts/fetch-osm.ts          downloads and converts OSM data
+src/main.ts                   app wiring: map, campus toggle, selection, URL state
+src/map/                      map style, 3D building layer (deck.gl), event markers
+src/ui/                       side panel / bottom sheet, event card
+src/derive.ts                 filtering, sorting, grouping
+src/time.ts                   America/Chicago date helpers
+```
+
+Built with Vite, TypeScript, MapLibre GL JS, deck.gl and supercluster. No API keys or paid services.
+The visual style is inspired by open-world game maps; no game assets are used.

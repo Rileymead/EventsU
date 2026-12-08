@@ -23,6 +23,9 @@ export class Panel {
   constructor(root: HTMLElement, private handlers: PanelHandlers) {
     this.root = root;
     root.innerHTML = `
+      <button class="sheet-handle" id="sheet-handle" aria-label="Show or hide the event list">
+        <span class="grip" aria-hidden="true"></span><span id="sheet-count"></span>
+      </button>
       <div class="panel-head">
         <label class="search">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -127,18 +130,19 @@ export class Panel {
     });
   }
 
-  render(d: Derived) {
+  render(d: Derived, otherCampusName = 'East Campus') {
     this.lookup.clear();
     for (const l of d.listings) this.lookup.set(l.key, l);
     const s = store.state;
     const mapped = d.listings.filter((l) => l.building && d.byBuilding.has(l.building.id));
     const offCount = d.listings.length - mapped.length;
     $('#count', this.root).innerHTML = `<b>${d.total}</b> event${d.total === 1 ? '' : 's'}${offCount ? ` · ${offCount} not on map` : ''}`;
+    $('#sheet-count', this.root).textContent = `${d.total} event${d.total === 1 ? '' : 's'} · ${rangeLabel(s.range, s.date)}`;
 
     if (!d.total) {
       this.listEl.innerHTML = `<div class="empty">
         <p>No events match in this ${s.range}.</p>
-        <button class="tb-btn" data-reset-filters>Clear search & filters</button>
+        <button class="tb-btn tb-clear" data-reset-filters>Clear search & filters</button>
       </div>`;
       return;
     }
@@ -172,7 +176,7 @@ export class Panel {
       parts.push(`<div class="off-head">Not on the map</div>`);
       if (d.otherCampus.length) {
         parts.push(`<details class="off-group" ${d.otherCampus.length <= 4 ? 'open' : ''}>
-          <summary>On East Campus <span>${d.otherCampus.length}</span></summary>
+          <summary>On ${esc(otherCampusName)} <span>${d.otherCampus.length}</span></summary>
           ${d.otherCampus.map((l) => listItemHtml(l, { showDay: s.range !== 'day', selected: l.key === s.selected })).join('')}
         </details>`);
       }

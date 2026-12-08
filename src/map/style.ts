@@ -8,6 +8,8 @@ const base = import.meta.env.BASE_URL;
 const root = new URL(base, window.location.href).href;
 const abs = (p: string) => root + p;
 
+export const dataUrl = (campus: CampusId, name: string) => abs(`data/${campus}-${name}.geojson`);
+
 /** MapLibre style: no basemap tiles at all, only our local GeoJSON. */
 export function buildStyle(campus: CampusId): StyleSpecification {
   const data = (name: string) => abs(`data/${campus}-${name}.geojson`);

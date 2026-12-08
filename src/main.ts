@@ -1,52 +1,97 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import '@fontsource/rajdhani/600.css';
-import '@fontsource/rajdhani/700.css';
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
+import '@fontsource/rajdhani/latin-600.css';
+import '@fontsource/rajdhani/latin-700.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
 import './styles.css';
 import './ui.css';
 
 import maplibregl from 'maplibre-gl';
 import type { FeatureCollection, Polygon, MultiPolygon } from 'geojson';
 import { CAMPUSES, type CampusId } from './campuses';
-import { buildStyle } from './map/style';
+import { buildStyle, dataUrl } from './map/style';
 import { BuildingLayer, labelPoints, type BuildingProps } from './map/buildings';
 import { EventMarkers } from './map/markers';
-import { store } from './store';
+import { store, type SortKey } from './store';
 import { derive, type Derived, type Listing } from './derive';
 import { Panel } from './ui/panel';
 import { Card } from './ui/card';
+import { Sheet } from './ui/sheet';
 import { esc } from './ui/dom';
-import { TZ } from './time';
-import type { BuildingInfo, EventsFile } from './types';
+import { CATEGORIES } from './categories';
+import { TZ, todayYmd, type Range } from './time';
+import type { BuildingInfo, Category, EventsFile } from './types';
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const campusId: CampusId = 'city';
-const campus = CAMPUSES[campusId];
-const [w, s, e, n] = campus.bbox;
-const pad = 0.012;
+type BuildingFC = FeatureCollection<Polygon | MultiPolygon, BuildingProps>;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- State from the URL (?campus=east&range=day&date=2026-12-10&cats=sports,arts&q=…&sort=name) ----------
+const params = new URLSearchParams(location.search);
+let campusId: CampusId = params.get('campus') === 'east' ? 'east' : 'city';
+{
+  const range = params.get('range') as Range | null;
+  const date = params.get('date');
+  const cats = params.get('cats');
+  const sort = params.get('sort') as SortKey | null;
+  const valid = new Set<string>(CATEGORIES.map((c) => c.id));
+  store.state = {
+    ...store.state,
+    range: range && ['day', 'week', 'month'].includes(range) ? range : store.state.range,
+    date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : store.state.date,
+    categories: cats ? new Set(cats.split(',').filter((c): c is Category => valid.has(c))) : store.state.categories,
+    sort: sort && ['time', 'name', 'building'].includes(sort) ? sort : store.state.sort,
+    query: params.get('q') ?? '',
+  };
+}
+
+/** Mirror filters into the query string so a view can be bookmarked or shared. */
+function writeUrl() {
+  const s = store.state;
+  const parts: string[] = [];
+  const add = (k: string, v?: string) => parts.push(v === undefined ? k : `${k}=${encodeURIComponent(v)}`);
+  if (params.has('sample')) add('sample');
+  if (campusId !== 'city') add('campus', campusId);
+  if (s.range !== 'week') add('range', s.range);
+  if (s.date !== todayYmd()) add('date', s.date);
+  if (s.categories.size !== CATEGORIES.length) add('cats', [...s.categories].join(','));
+  if (s.sort !== 'time') add('sort', s.sort);
+  if (s.query) add('q', s.query);
+  history.replaceState(null, '', `${location.pathname}${parts.length ? `?${parts.join('&')}` : ''}${location.hash}`);
+}
+
+// ---------- Map ----------
+const bounds = (id: CampusId): maplibregl.LngLatBoundsLike => {
+  const [w, s, e, n] = CAMPUSES[id].bbox;
+  const pad = 0.012;
+  return [
+    [w - pad, s - pad],
+    [e + pad, n + pad],
+  ];
+};
+const camera = () => {
+  const c = CAMPUSES[campusId];
+  return { center: c.center, zoom: c.zoom, pitch: c.pitch, bearing: c.bearing };
+};
 
 // A camera in the URL (#zoom/lat/lng/bearing/pitch) skips the intro fly-in.
 const hasHash = /^#[\d.]+\//.test(location.hash);
 const intro = !reducedMotion && !hasHash;
+const start = CAMPUSES[campusId];
 
 const map = new maplibregl.Map({
   hash: true,
   container: 'map',
   style: buildStyle(campusId),
-  center: campus.center,
-  zoom: intro ? campus.zoom - 1.6 : campus.zoom,
-  pitch: intro ? 20 : campus.pitch,
-  bearing: intro ? campus.bearing - 40 : campus.bearing,
+  center: start.center,
+  zoom: intro ? start.zoom - 1.6 : start.zoom,
+  pitch: intro ? 20 : start.pitch,
+  bearing: intro ? start.bearing - 40 : start.bearing,
   minZoom: 13.5,
   maxZoom: 19.5,
   maxPitch: 78,
-  maxBounds: [
-    [w - pad, s - pad],
-    [e + pad, n + pad],
-  ],
+  maxBounds: bounds(campusId),
   attributionControl: false,
   canvasContextAttributes: { antialias: true },
 } as maplibregl.MapOptions);
@@ -57,6 +102,7 @@ map.addControl(buildingLayer.overlay as unknown as maplibregl.IControl);
 
 // ---------- Data ----------
 const buildings = new Map<string, BuildingInfo>();
+const footprints = new Map<CampusId, Promise<BuildingFC>>();
 let eventsFile: EventsFile | null = null;
 let derived: Derived = { listings: [], byBuilding: new Map(), offMap: { online: [], offcampus: [], unmatched: [] }, otherCampus: [], total: 0 };
 const lookup = new Map<string, Listing>();
@@ -67,29 +113,39 @@ async function loadJson<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-async function loadBuildings(id: CampusId) {
-  const fc = await loadJson<FeatureCollection<Polygon | MultiPolygon, BuildingProps>>(`data/${id}-buildings.geojson`);
-  for (const f of fc.features) {
-    const p = f.properties;
-    buildings.set(p.id, {
-      id: p.id,
-      name: p.name ?? p.addr ?? 'Unnamed building',
-      shortName: p.shortName,
-      addr: p.addr,
-      lng: p.cx,
-      lat: p.cy,
-      height: p.height,
-      campus: p.campus,
-    });
+/** Buildings of one campus: footprints for the 3D layer, plus name/position info for the UI. */
+function loadBuildings(id: CampusId): Promise<BuildingFC> {
+  if (!footprints.has(id)) {
+    footprints.set(
+      id,
+      loadJson<BuildingFC>(`data/${id}-buildings.geojson`).then((fc) => {
+        for (const f of fc.features) {
+          const p = f.properties;
+          if (buildings.has(p.id)) continue;
+          buildings.set(p.id, {
+            id: p.id,
+            name: eventsFile?.buildingNames?.[p.id] ?? p.name ?? p.addr ?? 'Unnamed building',
+            shortName: p.shortName,
+            addr: p.addr,
+            lng: p.cx,
+            lat: p.cy,
+            height: p.height,
+            campus: p.campus,
+          });
+        }
+        return fc;
+      }),
+    );
   }
-  return fc;
+  return footprints.get(id)!;
 }
 
-const buildingsReady = loadBuildings(campusId);
-// The other campus's buildings are loaded for names only, so its events can be listed.
-const otherReady = loadBuildings(campusId === 'city' ? 'east' : 'city').catch(() => null);
+const other = (id: CampusId): CampusId => (id === 'city' ? 'east' : 'city');
+const currentReady = loadBuildings(campusId);
+// The other campus's buildings are loaded too (names/positions), so its events can be listed.
+const otherReady = loadBuildings(other(campusId)).catch(() => null);
 // ?sample loads the labelled sample file instead of the real feeds.
-const eventsPath = new URLSearchParams(location.search).has('sample') ? 'data/events.sample.json' : 'data/events.json';
+const eventsPath = params.has('sample') ? 'data/events.sample.json' : 'data/events.json';
 const eventsReady = loadJson<EventsFile>(eventsPath).catch((err) => {
   console.error(err);
   return null;
@@ -97,6 +153,7 @@ const eventsReady = loadJson<EventsFile>(eventsPath).catch((err) => {
 
 // ---------- UI ----------
 const panel = new Panel($('panel'), { onSelect: (key) => selectListing(key) });
+const sheet = new Sheet($('panel'), $('sheet-handle'), () => {});
 const card = new Card($('card'), {
   onClose: () => closeCard(),
   onSelect: (key) => selectListing(key),
@@ -104,13 +161,16 @@ const card = new Card($('card'), {
 });
 const markers = new EventMarkers(map, { onBuilding: (id) => openBuilding(id) });
 buildingLayer.onClick = (id) => openBuilding(id);
+const qInput = $<HTMLInputElement>('q');
+qInput.value = store.state.query;
+qInput.addEventListener('focus', () => sheet.state !== 'full' && sheet.set('full'));
 
 function recompute() {
   if (!eventsFile) return;
   derived = derive(eventsFile.events, buildings, store.state, campusId);
   lookup.clear();
   for (const l of derived.listings) lookup.set(l.key, l);
-  panel.render(derived);
+  panel.render(derived, CAMPUSES[other(campusId)].name);
   markers.setData(derived.byBuilding, buildings);
   buildingLayer.setEventful(derived.byBuilding.keys());
 
@@ -134,16 +194,16 @@ store.subscribe((st, prev) => {
     st.query !== prev.query
   ) {
     recompute();
+    writeUrl();
   }
 });
 
-/** Pixels the side panel / card cover, so fly-to centres the target in the visible part of the map. */
+/** Pixels the side panel / card / bottom sheet cover, so fly-to centres the target in the visible map. */
 function viewPadding(): maplibregl.PaddingOptions {
-  const mobile = window.innerWidth < 760;
-  if (mobile) {
+  if (sheet.mobile) {
     const cardEl = $('card');
-    const sheet = cardEl.hidden ? 0 : Math.min(cardEl.offsetHeight, window.innerHeight * 0.6);
-    return { top: 70, bottom: sheet + 30, left: 0, right: 0 };
+    const covered = cardEl.hidden ? sheet.visibleHeight() : Math.min(cardEl.offsetHeight, window.innerHeight * 0.62);
+    return { top: 80, bottom: covered + 20, left: 0, right: 0 };
   }
   const panelW = $('panel').offsetWidth + 24;
   const cardW = $('card').hidden ? 0 : $('card').offsetWidth + 24;
@@ -151,10 +211,9 @@ function viewPadding(): maplibregl.PaddingOptions {
 }
 
 function flyToBuilding(b: BuildingInfo) {
-  const zoom = Math.max(map.getZoom(), 17.1);
   map.flyTo({
     center: [b.lng, b.lat],
-    zoom,
+    zoom: Math.max(map.getZoom(), sheet.mobile ? 16.8 : 17.1),
     pitch: Math.max(map.getPitch(), 52),
     padding: viewPadding(),
     duration: reducedMotion ? 0 : 1600,
@@ -171,13 +230,19 @@ function setSelectedBuilding(id: string | null) {
 function selectListing(key: string) {
   const l = lookup.get(key);
   if (!l) return;
-  const fromBuilding = l.building && (derived.byBuilding.get(l.building.id)?.length ?? 0) > 1 ? l.building : undefined;
+  // An event on the other campus: switch campus first, then select it there.
+  if (l.building && l.building.campus !== campusId) {
+    void switchCampus(l.building.campus as CampusId, false).then(() => selectListing(key));
+    return;
+  }
+  const count = l.building ? (derived.byBuilding.get(l.building.id)?.length ?? 0) : 0;
+  const fromBuilding = l.building && count > 1 ? l.building : undefined;
   store.set({ selected: key, building: l.building?.id ?? null });
   panel.highlight(key);
-  card.showEvent(l, { fromBuilding, buildingCount: fromBuilding ? derived.byBuilding.get(fromBuilding.id)!.length : 0 });
-  const here = l.building && l.building.campus === campusId ? l.building : null;
-  setSelectedBuilding(here?.id ?? null);
-  if (here) flyToBuilding(here);
+  if (sheet.mobile) sheet.set('peek');
+  card.showEvent(l, { fromBuilding, buildingCount: count });
+  setSelectedBuilding(l.building?.id ?? null);
+  if (l.building) flyToBuilding(l.building);
 }
 
 function openBuilding(id: string) {
@@ -187,6 +252,7 @@ function openBuilding(id: string) {
   if (ls.length === 1) return selectListing(ls[0].key);
   store.set({ selected: null, building: id });
   panel.highlight(null);
+  if (sheet.mobile) sheet.set('peek');
   card.showBuilding(b, ls, null);
   setSelectedBuilding(id);
   flyToBuilding(b);
@@ -199,27 +265,68 @@ function closeCard() {
   setSelectedBuilding(null);
 }
 
+// ---------- Campus toggle ----------
+let switching: Promise<void> | null = null;
+async function switchCampus(id: CampusId, longFlight = true) {
+  if (id === campusId) return switching ?? undefined;
+  closeCard();
+  campusId = id;
+  syncCampusUi();
+  switching = (async () => {
+    const fc = await loadBuildings(id);
+    for (const name of ['campus', 'grounds', 'roads']) {
+      (map.getSource(name) as maplibregl.GeoJSONSource).setData(dataUrl(id, name));
+    }
+    (map.getSource('building-labels') as maplibregl.GeoJSONSource).setData(labelPoints(fc));
+    buildingLayer.setData(fc);
+    recompute();
+    writeUrl();
+    map.setMaxBounds(null);
+    await new Promise<void>((resolve) => {
+      map.once('moveend', () => resolve());
+      map.flyTo({ ...camera(), padding: viewPadding(), duration: reducedMotion ? 0 : longFlight ? 2200 : 1300, essential: true });
+    });
+    map.setMaxBounds(bounds(id));
+  })();
+  await switching;
+  switching = null;
+}
+
+function syncCampusUi() {
+  $('campus-name').textContent = CAMPUSES[campusId].name;
+  document.querySelectorAll<HTMLButtonElement>('[data-campus]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.campus === campusId)));
+}
+document.querySelectorAll<HTMLButtonElement>('[data-campus]').forEach((b) => {
+  b.onclick = () => void switchCampus(b.dataset.campus as CampusId);
+});
+syncCampusUi();
+
+// ---------- Data status badge ----------
 function showSourceBadge(f: EventsFile) {
   const sample = f.sources.filter((s) => s.status === 'sample');
   const errors = f.sources.filter((s) => s.status === 'error');
   const badge = $('data-badge');
-  if (!sample.length && !errors.length) {
-    badge.hidden = true;
-    return;
-  }
   badge.hidden = false;
+  badge.classList.toggle('is-live', !sample.length && !errors.length);
   badge.classList.toggle('is-error', !sample.length && errors.length > 0);
-  badge.textContent = sample.length === f.sources.length ? 'Sample data' : sample.length ? 'Partly sample data' : 'Some feeds failed';
-  badge.title = f.sources.map((s) => `${s.label}: ${s.status === 'live' ? 'live' : s.status} (${s.note})`).join('\n');
-  $('data-detail').innerHTML = f.sources
-    .map((s) => `<li class="src-${s.status}"><b>${esc(s.label)}</b> ${s.status === 'live' ? `${s.count} events` : esc(s.note)}</li>`)
-    .join('');
+  badge.textContent = sample.length === f.sources.length ? 'Sample data' : sample.length ? 'Partly sample' : errors.length ? 'Feed issue' : 'Live';
+  badge.title = 'Where the events come from';
+  const when = new Date(f.generatedAt).toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  $('data-detail').innerHTML =
+    f.sources
+      .map((s) => `<li class="src-${s.status}"><b>${esc(s.label)}</b> ${s.status === 'live' ? `${s.count} events` : esc(s.note)}</li>`)
+      .join('') + `<li class="src-when">Updated ${esc(when)} CT</li>`;
 }
 
+// ---------- Start ----------
 map.on('load', async () => {
-  const fc = await buildingsReady;
-  buildingLayer.setData(fc);
-  (map.getSource('building-labels') as maplibregl.GeoJSONSource | undefined)?.setData(labelPoints(fc));
+  try {
+    const fc = await currentReady;
+    buildingLayer.setData(fc);
+    (map.getSource('building-labels') as maplibregl.GeoJSONSource | undefined)?.setData(labelPoints(fc));
+  } catch (err) {
+    console.error(err);
+  }
   await otherReady;
   eventsFile = await eventsReady;
   if (eventsFile) {
@@ -235,11 +342,6 @@ map.on('load', async () => {
   document.body.classList.add('ready');
   if (intro) map.flyTo({ ...camera(), padding: viewPadding(), duration: 3200, essential: true, curve: 1.2 });
 });
-
-function camera() {
-  const c = CAMPUSES[campusId];
-  return { center: c.center, zoom: c.zoom, pitch: c.pitch, bearing: c.bearing };
-}
 
 // ---------- HUD controls ----------
 const ease = { duration: reducedMotion ? 0 : 700 };
@@ -263,10 +365,18 @@ map.on('rotate', syncControls);
 map.on('pitch', syncControls);
 syncControls();
 
+// "/" focuses search, like many sites.
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && !(e.target as HTMLElement).closest('input, select, textarea')) {
+    e.preventDefault();
+    qInput.focus();
+  }
+});
+
 // ---------- Clock (America/Chicago) ----------
 const clockFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' });
 const tick = () => ($('clock').textContent = clockFmt.format(new Date()));
 tick();
 setInterval(tick, 15_000);
-// Refresh "happening now" state once a minute.
+// Refresh "happening now" pulses once a minute.
 setInterval(() => eventsFile && markers.setData(derived.byBuilding, buildings), 60_000);

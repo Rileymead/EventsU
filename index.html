@@ -9,6 +9,7 @@
   </head>
   <body>
     <div id="map" aria-label="3D map of the University of Nebraska–Lincoln campus"></div>
+    <div class="loading" aria-hidden="true"><div class="loading-mark"></div><div class="loading-text">Loading campus…</div></div>
     <div class="fx" aria-hidden="true"><div class="fx-scan"></div></div>
 
     <header class="hud hud-top">
@@ -19,6 +20,10 @@
           <div class="brand-sub"><span id="campus-name">City Campus</span> · <span id="clock">--:--</span> CT</div>
         </div>
         <button id="data-badge" class="data-badge" hidden>Sample data</button>
+      </div>
+      <div class="campus-toggle" role="group" aria-label="Campus">
+        <button data-campus="city" aria-pressed="true">City</button>
+        <button data-campus="east" aria-pressed="false">East</button>
       </div>
       <ul id="data-detail" class="data-detail" aria-label="Data sources"></ul>
     </header>

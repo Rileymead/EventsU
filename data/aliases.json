@@ -17,7 +17,7 @@
     { "id": "way:70872706", "name": "Nebraska Union", "aliases": ["NU", "City Union", "City Campus Union", "UNL City Campus Union", "Nebraska Union City Campus"] },
     { "id": "way:220385280", "name": "Nebraska East Union", "aliases": ["East Union", "East Campus Union", "UNL East Campus Union"] },
     { "id": "way:503004895", "name": "Howard L. Hawks Hall", "aliases": ["Hawks Hall", "HLH", "College of Business"] },
-    { "id": "way:70870925", "name": "Don Love Memorial Library", "aliases": ["Love Library", "Love Library North", "Love Library North & Link", "Don L. Love Memorial Library", "Love Library South"] },
+    { "id": "way:70870925", "name": "Don Love Memorial Library", "aliases": ["Love Library", "Love Library North", "Love Library North & Link", "Don L. Love Memorial Library", "Love Library South", "DLC", "Digital Learning Center"] },
     { "id": "way:949599471", "name": "Lee & Helene Sapp Recreation Facility", "aliases": ["Campus Recreation Center", "City Campus Recreation Center", "City Campus Rec Center", "Campus Rec Center", "City Campus Rec", "Sapp Recreation Facility", "City Rec"] },
     { "id": "way:503082815", "name": "Willa S. Cather Dining Center", "aliases": ["Willa Cather Dining Complex", "Willa S. Cather Dining Complex", "Cather Dining Complex", "Cather Dining Center", "WCDC"] },
     { "id": "way:1204342321", "name": "The Scarlet, Lincoln, a Tribute Portfolio Hotel", "aliases": ["The Scarlet Hotel", "Scarlet Hotel"] },

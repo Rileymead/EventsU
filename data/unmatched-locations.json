@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T19:09:03.308Z",
+  "generatedAt": "2026-12-08T19:15:34.474Z",
   "note": "Location texts that matched no building. Add aliases to data/aliases.json, then run: npm run fetch-events -- --cached",
   "unmatched": [
     {
@@ -145,15 +145,6 @@
       ],
       "reason": "no alias",
       "example": "Sigma Chi Gingerbread Smash"
-    },
-    {
-      "location": "DLC",
-      "count": 1,
-      "sources": [
-        "engage"
-      ],
-      "reason": "no alias",
-      "example": "December Event"
     },
     {
       "location": "KH A079",
