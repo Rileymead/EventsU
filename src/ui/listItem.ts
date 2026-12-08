@@ -1,0 +1,29 @@
+import type { Listing } from '../derive';
+import { CATEGORY, iconSvg } from '../categories';
+import { formatDayShort, formatTime } from '../time';
+import { esc } from './dom';
+
+export function whereText(l: Listing): string {
+  const e = l.event;
+  if (l.building) return l.building.name + (e.room ? ` · ${e.room}` : '');
+  if (e.locationStatus === 'online') return 'Online';
+  return e.locationText || 'Location not listed';
+}
+
+/** Compact row used in the side list and in building cards. */
+export function listItemHtml(l: Listing, opts: { showDay?: boolean; selected?: boolean } = {}): string {
+  const e = l.event;
+  const c = CATEGORY[e.category];
+  const time = e.allDay ? 'All day' : formatTime(l.start);
+  const repeat = l.occurrences.length > 1 ? `<span class="li-repeat" title="${esc(e.recurrence ?? 'Repeats')}">↻ ${l.occurrences.length}×</span>` : '';
+  const past = new Date(e.end ?? e.start).getTime() < Date.now();
+  return `
+    <button class="li${opts.selected ? ' is-selected' : ''}${past ? ' is-past' : ''}" data-key="${esc(l.key)}" style="--c:${c.color}">
+      <span class="li-icon" title="${c.label}">${iconSvg(e.category, 15)}</span>
+      <span class="li-main">
+        <span class="li-title">${esc(e.title)}</span>
+        <span class="li-meta">${esc(whereText(l))}${e.host ? ` · ${esc(e.host)}` : ''}</span>
+      </span>
+      <span class="li-time">${opts.showDay ? `<span>${formatDayShort(l.start)}</span>` : ''}${time}${repeat}${e.sample ? '<span class="tag-sample">Sample</span>' : ''}</span>
+    </button>`;
+}

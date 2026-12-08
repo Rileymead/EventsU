@@ -77,9 +77,17 @@ export class BuildingLayer {
   private eventful = new Set<string>();
   private beforeId: string;
 
+  /** Called with the building id when a building that has events is clicked. */
+  onClick: ((id: string) => void) | null = null;
+  private hoverEventful = false;
+
   constructor(beforeId: string) {
     this.beforeId = beforeId;
-    this.overlay = new MapboxOverlay({ interleaved: true, layers: [] });
+    this.overlay = new MapboxOverlay({
+      interleaved: true,
+      layers: [],
+      getCursor: ({ isDragging }) => (isDragging ? 'grabbing' : this.hoverEventful ? 'pointer' : 'grab'),
+    });
   }
 
   setData(fc: FeatureCollection<Polygon | MultiPolygon, BuildingProps>) {
@@ -127,7 +135,7 @@ export class BuildingLayer {
     const fill = (p: BuildingProps): [number, number, number, number] => {
       switch (this.tone(p)) {
         case 'selected': return [sr, sg + 40, sb + 40, 120];
-        case 'event': return [sr, sg + 30, sb + 50, 70];
+        case 'event': return [sr, sg + 30, sb + 50, 46];
         case 'campus': return [hr * 0.5, hg * 0.75, hb, 58];
         default: return [hr * 0.25, hg * 0.4, hb * 0.7, 20];
       }
@@ -152,6 +160,16 @@ export class BuildingLayer {
           getElevation: (d: PolyPart) => d.props.height,
           getFillColor: (d: PolyPart) => fill(d.props),
           material: false,
+          pickable: true,
+          onClick: (info: { object?: PolyPart }) => {
+            const id = info.object?.props.id;
+            if (id && this.eventful.has(id)) this.onClick?.(id);
+            return !!id;
+          },
+          onHover: (info: { object?: PolyPart }) => {
+            const id = info.object?.props.id;
+            this.hoverEventful = !!id && this.eventful.has(id);
+          },
           updateTriggers: { getFillColor: trig },
           ...common,
         } as any),

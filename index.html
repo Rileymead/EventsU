@@ -18,8 +18,13 @@
           <div class="brand-name">Events<span>U</span></div>
           <div class="brand-sub"><span id="campus-name">City Campus</span> · <span id="clock">--:--</span> CT</div>
         </div>
+        <button id="data-badge" class="data-badge" hidden>Sample data</button>
       </div>
+      <ul id="data-detail" class="data-detail" aria-label="Data sources"></ul>
     </header>
+
+    <aside id="panel" class="hud panel" aria-label="Events"></aside>
+    <section id="card" class="card" hidden aria-live="polite"></section>
 
     <nav class="hud hud-controls" aria-label="Map controls">
       <button class="ctl" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
@@ -28,8 +33,8 @@
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l4 9h-8z" fill="#d00000"/><path d="M12 21l-4-9h8z" fill="currentColor" opacity=".55"/></svg>
       </button>
       <button class="ctl" id="tilt" title="Toggle 2D / 3D" aria-label="Toggle 2D or 3D view">3D</button>
-      <button class="ctl ctl-wide" id="reset-view" title="Reset view" aria-label="Reset view">
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <button class="ctl ctl-reset" id="reset-view" title="Reset view" aria-label="Reset view">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span>Reset</span>
       </button>
     </nav>

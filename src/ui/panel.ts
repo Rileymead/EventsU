@@ -1,0 +1,189 @@
+import { store, type SortKey } from '../store';
+import type { Derived, Listing } from '../derive';
+import { CATEGORIES, iconSvg } from '../categories';
+import { rangeLabel, shiftRange, todayYmd, ymdOf, formatDayShort, type Range } from '../time';
+import { $, esc } from './dom';
+import { listItemHtml } from './listItem';
+
+export interface PanelHandlers {
+  onSelect(key: string): void;
+}
+
+const OFF_LABELS = {
+  online: 'Online',
+  offcampus: 'Off campus',
+  unmatched: 'Location not matched',
+} as const;
+
+export class Panel {
+  private root: HTMLElement;
+  private listEl: HTMLElement;
+  private lookup = new Map<string, Listing>();
+
+  constructor(root: HTMLElement, private handlers: PanelHandlers) {
+    this.root = root;
+    root.innerHTML = `
+      <div class="panel-head">
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="q" type="search" placeholder="Search events, hosts, buildings" autocomplete="off" aria-label="Search events" />
+        </label>
+
+        <div class="timebar" role="group" aria-label="Time window">
+          <select id="range" aria-label="Time range">
+            <option value="day">Day</option>
+            <option value="week">Week</option>
+            <option value="month">Month</option>
+          </select>
+          <button class="tb-btn" id="prev" aria-label="Previous">‹</button>
+          <label class="tb-date">
+            <span id="range-label"></span>
+            <input id="date" type="date" aria-label="Pick a date" />
+          </label>
+          <button class="tb-btn" id="next" aria-label="Next">›</button>
+          <button class="tb-btn tb-today" id="today">Today</button>
+        </div>
+
+        <div class="chips" role="group" aria-label="Categories">
+          ${CATEGORIES.map(
+            (c) => `<button class="chip" data-cat="${c.id}" aria-pressed="true" style="--c:${c.color}">${iconSvg(c.id, 13, 2)}<span>${c.label}</span></button>`,
+          ).join('')}
+        </div>
+
+        <div class="listbar">
+          <span id="count" aria-live="polite"></span>
+          <label class="sort">Sort
+            <select id="sort" aria-label="Sort events">
+              <option value="time">Start time</option>
+              <option value="name">Name</option>
+              <option value="building">Building</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="panel-list" id="list" tabindex="-1"></div>`;
+    this.listEl = $('#list', root);
+    this.bind();
+    this.syncControls();
+  }
+
+  private bind() {
+    const r = this.root;
+    let qTimer: number | undefined;
+    $<HTMLInputElement>('#q', r).addEventListener('input', (e) => {
+      clearTimeout(qTimer);
+      const v = (e.target as HTMLInputElement).value;
+      qTimer = window.setTimeout(() => store.set({ query: v }), 120);
+    });
+    $<HTMLSelectElement>('#range', r).onchange = (e) => store.set({ range: (e.target as HTMLSelectElement).value as Range });
+    $<HTMLSelectElement>('#sort', r).onchange = (e) => store.set({ sort: (e.target as HTMLSelectElement).value as SortKey });
+    $('#prev', r).onclick = () => store.set({ date: shiftRange(store.state.range, store.state.date, -1) });
+    $('#next', r).onclick = () => store.set({ date: shiftRange(store.state.range, store.state.date, 1) });
+    $('#today', r).onclick = () => store.set({ date: todayYmd() });
+    const date = $<HTMLInputElement>('#date', r);
+    date.onchange = () => date.value && store.set({ date: date.value });
+    // Open the native picker when the label is clicked (where supported).
+    $('.tb-date', r).addEventListener('click', (ev) => {
+      if (ev.target !== date) (date as any).showPicker?.();
+    });
+
+    r.querySelectorAll<HTMLButtonElement>('.chip').forEach((chip) => {
+      chip.onclick = (ev) => {
+        const cat = chip.dataset.cat as any;
+        const cur = new Set(store.state.categories);
+        // Alt/Option-click (or double-click) isolates a single category.
+        if ((ev as MouseEvent).altKey) {
+          store.set({ categories: new Set([cat]) });
+          return;
+        }
+        if (cur.has(cat)) cur.delete(cat);
+        else cur.add(cat);
+        store.set({ categories: cur });
+      };
+      chip.ondblclick = () => store.set({ categories: new Set([chip.dataset.cat as any]) });
+    });
+
+    this.listEl.addEventListener('click', (ev) => {
+      const btn = (ev.target as HTMLElement).closest<HTMLElement>('[data-key]');
+      if (btn) this.handlers.onSelect(btn.dataset.key!);
+      const all = (ev.target as HTMLElement).closest<HTMLElement>('[data-reset-filters]');
+      if (all) {
+        store.set({ categories: new Set(CATEGORIES.map((c) => c.id)), query: '' });
+        $<HTMLInputElement>('#q', this.root).value = '';
+      }
+    });
+  }
+
+  syncControls() {
+    const s = store.state;
+    const r = this.root;
+    $<HTMLSelectElement>('#range', r).value = s.range;
+    $<HTMLSelectElement>('#sort', r).value = s.sort;
+    $<HTMLInputElement>('#date', r).value = s.date;
+    $('#range-label', r).textContent = rangeLabel(s.range, s.date);
+    $('#today', r).classList.toggle('is-active', s.date === todayYmd());
+    r.querySelectorAll<HTMLButtonElement>('.chip').forEach((chip) => {
+      chip.setAttribute('aria-pressed', String(s.categories.has(chip.dataset.cat as any)));
+    });
+  }
+
+  render(d: Derived) {
+    this.lookup.clear();
+    for (const l of d.listings) this.lookup.set(l.key, l);
+    const s = store.state;
+    const mapped = d.listings.filter((l) => l.building);
+    const offCount = d.listings.length - mapped.length;
+    $('#count', this.root).innerHTML = `<b>${d.total}</b> event${d.total === 1 ? '' : 's'}${offCount ? ` · ${offCount} not on map` : ''}`;
+
+    if (!d.total) {
+      this.listEl.innerHTML = `<div class="empty">
+        <p>No events match in this ${s.range}.</p>
+        <button class="tb-btn" data-reset-filters>Clear search & filters</button>
+      </div>`;
+      return;
+    }
+
+    const parts: string[] = [];
+    const groupByDay = s.sort === 'time' && s.range !== 'day';
+    const groupByBuilding = s.sort === 'building';
+    let lastDay = '';
+    let lastBuilding = '';
+    for (const l of mapped) {
+      if (groupByBuilding && l.building!.id !== lastBuilding) {
+        lastBuilding = l.building!.id;
+        const n = d.byBuilding.get(lastBuilding)?.length ?? 0;
+        parts.push(`<div class="day-head bldg-head">${esc(l.building!.name)} <span>${n}</span></div>`);
+      }
+      if (groupByDay) {
+        const day = ymdOf(l.start);
+        if (day !== lastDay) {
+          parts.push(`<div class="day-head">${esc(formatDayShort(l.start))}${day === todayYmd() ? ' <span>Today</span>' : ''}</div>`);
+          lastDay = day;
+        }
+      }
+      parts.push(listItemHtml(l, { showDay: !groupByDay && s.range !== 'day', selected: l.key === s.selected }));
+    }
+
+    const off = (['online', 'offcampus', 'unmatched'] as const).filter((k) => d.offMap[k].length);
+    if (off.length) {
+      parts.push(`<div class="off-head">Not on the map</div>`);
+      for (const k of off) {
+        parts.push(`<details class="off-group" ${d.offMap[k].length <= 4 ? 'open' : ''}>
+          <summary>${OFF_LABELS[k]} <span>${d.offMap[k].length}</span></summary>
+          ${d.offMap[k].map((l) => listItemHtml(l, { showDay: s.range !== 'day', selected: l.key === s.selected })).join('')}
+        </details>`);
+      }
+    }
+    this.listEl.innerHTML = parts.join('');
+  }
+
+  highlight(key: string | null) {
+    this.listEl.querySelectorAll('.li.is-selected').forEach((el) => el.classList.remove('is-selected'));
+    if (!key) return;
+    const el = this.listEl.querySelector<HTMLElement>(`.li[data-key="${CSS.escape(key)}"]`);
+    if (el) {
+      el.classList.add('is-selected');
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+}
