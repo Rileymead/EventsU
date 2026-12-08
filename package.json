@@ -1,0 +1,33 @@
+{
+  "name": "eventsu",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "fetch-osm": "tsx scripts/fetch-osm.ts",
+    "fetch-events": "tsx scripts/fetch-events.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@deck.gl/core": "^9.4.2",
+    "@deck.gl/layers": "^9.4.2",
+    "@deck.gl/mapbox": "^9.4.2",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/rajdhani": "^5.3.1",
+    "maplibre-gl": "^5.24.1"
+  },
+  "devDependencies": {
+    "@turf/area": "^7.5.1",
+    "@turf/centroid": "^7.5.1",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.11",
+    "osmtogeojson": "^3.0.0-beta.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "undici": "^8.14.1",
+    "vite": "^8.4.2"
+  }
+}

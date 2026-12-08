@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#070d1c" />
+    <title>EventsU · UNL Campus Event Map</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="map" aria-label="3D map of the University of Nebraska–Lincoln campus"></div>
+    <div class="fx" aria-hidden="true"><div class="fx-scan"></div></div>
+
+    <header class="hud hud-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <div class="brand-name">Events<span>U</span></div>
+          <div class="brand-sub"><span id="campus-name">City Campus</span> · <span id="clock">--:--</span> CT</div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="hud hud-controls" aria-label="Map controls">
+      <button class="ctl" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+      <button class="ctl" id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+      <button class="ctl" id="compass" title="Reset north (drag map with right button or Ctrl to rotate)" aria-label="Reset north">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l4 9h-8z" fill="#d00000"/><path d="M12 21l-4-9h8z" fill="currentColor" opacity=".55"/></svg>
+      </button>
+      <button class="ctl" id="tilt" title="Toggle 2D / 3D" aria-label="Toggle 2D or 3D view">3D</button>
+      <button class="ctl ctl-wide" id="reset-view" title="Reset view" aria-label="Reset view">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Reset</span>
+      </button>
+    </nav>
+
+    <footer class="attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · Not an official UNL site</footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
