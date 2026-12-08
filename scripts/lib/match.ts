@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import type { LocationStatus } from '../../src/types.ts';
 
 export interface AliasFile {
-  buildings: { id: string; name: string; aliases: string[] }[];
+  buildings: { id: string; name: string; aliases: string[]; displayName?: string }[];
   online: string[];
   offCampus: string[];
 }
@@ -119,7 +119,12 @@ export class Matcher {
   /** Display names from aliases.json for buildings OSM leaves unnamed. */
   displayNames(file: AliasFile): Record<string, string> {
     const out: Record<string, string> = {};
-    for (const e of file.buildings) if (this.buildings.get(e.id) && !this.buildings.get(e.id)!.name) out[e.id] = e.name;
+    for (const e of file.buildings) {
+      const b = this.buildings.get(e.id);
+      if (!b) continue;
+      if (e.displayName) out[e.id] = e.displayName;
+      else if (!b.name) out[e.id] = e.name;
+    }
     return out;
   }
 
@@ -132,7 +137,7 @@ export class Matcher {
     }
 
     const segments = text
-      .split(/[,;/|()]|\s[-–—]\s|\s[-–—]|[-–—]\s/)
+      .split(/[,;:/|()]|\s[-–—]\s|\s[-–—]|[-–—]\s/)
       .map((s) => s.trim())
       .filter(Boolean);
 
@@ -186,7 +191,8 @@ export class Matcher {
 /** Text left in the matched segment after the building name, if it looks like a room. */
 function roomFrom(segments: string[], seg: number, aliasNorm: string): string | null {
   const s = segments[seg];
-  const words = s.split(/\s+/);
+  // Split after hyphens too, so "Center-Van Brunt" counts as two words like its normalised form.
+  const words = s.split(/\s+|(?<=[-–])/).filter(Boolean);
   const aliasWords = aliasNorm.split(' ').length;
   // The alias is usually at the start of the segment; take what follows it.
   const n = norm(s);
@@ -196,6 +202,8 @@ function roomFrom(segments: string[], seg: number, aliasNorm: string): string | 
     return before && before.length <= 40 ? before.trim() : null;
   }
   const rest = words.slice(aliasWords).join(' ').replace(/^[\s,:#-]+/, '').trim();
+  // The alias is itself a room ("Regency Suite B"): keep the whole text.
+  if (/^[a-z0-9]{1,3}$/i.test(rest) && /\b(suite|room|ballroom|auditorium|lounge)\b/.test(aliasNorm)) return s.trim();
   if (rest && rest.length <= 40) return rest;
   // Otherwise the next segment may be the room ("Nebraska Hall - W183").
   const next = segments[seg + 1];

@@ -113,6 +113,13 @@ async function loadJson<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** Apply names from events.json (unnamed buildings, display-name overrides) to the footprints. */
+function withNames(fc: BuildingFC): BuildingFC {
+  const names = eventsFile?.buildingNames ?? {};
+  for (const f of fc.features) if (names[f.properties.id]) f.properties.name = names[f.properties.id];
+  return fc;
+}
+
 /** Buildings of one campus: footprints for the 3D layer, plus name/position info for the UI. */
 function loadBuildings(id: CampusId): Promise<BuildingFC> {
   if (!footprints.has(id)) {
@@ -277,7 +284,7 @@ async function switchCampus(id: CampusId, longFlight = true) {
     for (const name of ['campus', 'grounds', 'roads']) {
       (map.getSource(name) as maplibregl.GeoJSONSource).setData(dataUrl(id, name));
     }
-    (map.getSource('building-labels') as maplibregl.GeoJSONSource).setData(labelPoints(fc));
+    (map.getSource('building-labels') as maplibregl.GeoJSONSource).setData(labelPoints(withNames(fc)));
     buildingLayer.setData(fc);
     recompute();
     writeUrl();
@@ -334,6 +341,9 @@ map.on('load', async () => {
       const b = buildings.get(id);
       if (b) b.name = name;
     }
+    // Show the alias file's display names on the map labels too.
+    const fc = await currentReady.catch(() => null);
+    if (fc) (map.getSource('building-labels') as maplibregl.GeoJSONSource | undefined)?.setData(labelPoints(withNames(fc)));
     showSourceBadge(eventsFile);
     recompute();
   } else {

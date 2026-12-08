@@ -110,8 +110,9 @@ const events: EventItem[] = raw.map((r) => {
     source: r.source,
     title: r.title,
     start: r.start,
-    end: r.end,
-    allDay: r.allDay,
+    // A listing that starts and ends at exactly midnight gave no time: show it as all day.
+    end: noTime(r) ? r.start.replace('T00:00:00', 'T23:59:00') : r.end,
+    allDay: r.allDay || noTime(r),
     category: r.category,
     host: r.host,
     description: r.description,
@@ -171,3 +172,7 @@ console.log(`\n${final.length} events written to public/data/events.json (${dupe
 console.log(`  on the map: ${by('matched')}   online: ${by('online')}   off campus: ${by('offcampus')}   unmatched: ${by('unmatched')}`);
 for (const s of statuses) console.log(`  ${s.label.padEnd(17)} ${s.status.padEnd(6)} ${s.count} events`);
 console.log(`Unmatched location texts: ${report.length} (see data/unmatched-locations.json)`);
+
+function noTime(r: { start: string; end: string | null }): boolean {
+  return /T00:00:00/.test(r.start) && r.end === r.start;
+}

@@ -57,6 +57,9 @@ building ids like `way:70870925` are OpenStreetMap ids; search for the building'
 npm run fetch-events -- --cached
 ```
 
+An entry can also set `displayName` to change how a building is labelled, for example when one OSM outline
+covers a larger complex (the Temple Building also houses the Ross Media Arts Center).
+
 The `online` and `offCampus` lists in the same file hold patterns for virtual and off-campus events.
 
 ## Sources
