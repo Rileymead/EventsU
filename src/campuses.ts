@@ -17,8 +17,9 @@ export const CAMPUSES: Record<CampusId, Campus> = {
   city: {
     id: 'city',
     name: 'City Campus',
-    // Includes Haymarket Park and Pinnacle Bank Arena (Husker home venues).
-    bbox: [-96.7185, 40.8105, -96.69, 40.8295],
+    // Includes Husker home venues off the main campus: Haymarket Park, Pinnacle
+    // Bank Arena, Devaney Center and Barbara Hibner Field (north of the tracks).
+    bbox: [-96.7185, 40.8105, -96.688, 40.8405],
     center: [-96.7025, 40.8195],
     zoom: 15.6,
     pitch: 58,

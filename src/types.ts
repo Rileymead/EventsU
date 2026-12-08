@@ -49,6 +49,8 @@ export interface EventsFile {
   generatedAt: string;
   window: { from: string; to: string };
   sources: SourceStatus[];
+  /** Names for buildings that OpenStreetMap leaves unnamed (from data/aliases.json). */
+  buildingNames?: Record<string, string>;
   events: EventItem[];
 }
 

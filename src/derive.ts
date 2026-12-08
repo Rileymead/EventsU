@@ -17,6 +17,8 @@ export interface Derived {
   listings: Listing[];
   byBuilding: Map<string, Listing[]>;
   offMap: Record<Exclude<LocationStatus, 'matched'>, Listing[]>;
+  /** Matched to a building on a campus that is not currently shown on the map. */
+  otherCampus: Listing[];
   total: number;
 }
 
@@ -26,7 +28,13 @@ const norm = (s: string) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '');
 
-export function derive(events: EventItem[], buildings: Map<string, BuildingInfo>, s: State, now = new Date()): Derived {
+export function derive(
+  events: EventItem[],
+  buildings: Map<string, BuildingInfo>,
+  s: State,
+  campus: string,
+  now = new Date(),
+): Derived {
   const { from, to } = rangeBounds(s.range, s.date);
   const terms = norm(s.query.trim()).split(/\s+/).filter(Boolean);
 
@@ -76,8 +84,11 @@ export function derive(events: EventItem[], buildings: Map<string, BuildingInfo>
 
   const byBuilding = new Map<string, Listing[]>();
   const offMap: Derived['offMap'] = { unmatched: [], offcampus: [], online: [] };
+  const otherCampus: Listing[] = [];
   for (const l of listings) {
-    if (l.building) {
+    if (l.building && l.building.campus !== campus) {
+      otherCampus.push(l);
+    } else if (l.building) {
       const arr = byBuilding.get(l.building.id);
       if (arr) arr.push(l);
       else byBuilding.set(l.building.id, [l]);
@@ -88,5 +99,5 @@ export function derive(events: EventItem[], buildings: Map<string, BuildingInfo>
   }
   for (const arr of byBuilding.values()) arr.sort(byTime);
 
-  return { listings, byBuilding, offMap, total: listings.length };
+  return { listings, byBuilding, offMap, otherCampus, total: listings.length };
 }

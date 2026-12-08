@@ -11,10 +11,11 @@ export function whereText(l: Listing): string {
 }
 
 /** Compact row used in the side list and in building cards. */
-export function listItemHtml(l: Listing, opts: { showDay?: boolean; selected?: boolean } = {}): string {
+export function listItemHtml(l: Listing, opts: { showDay?: boolean; selected?: boolean; windowFrom?: Date } = {}): string {
   const e = l.event;
   const c = CATEGORY[e.category];
-  const time = e.allDay ? 'All day' : formatTime(l.start);
+  const ongoing = opts.windowFrom && l.start < opts.windowFrom;
+  const time = ongoing ? 'Ongoing' : e.allDay ? 'All day' : formatTime(l.start);
   const repeat = l.occurrences.length > 1 ? `<span class="li-repeat" title="${esc(e.recurrence ?? 'Repeats')}">↻ ${l.occurrences.length}×</span>` : '';
   const past = new Date(e.end ?? e.start).getTime() < Date.now();
   return `

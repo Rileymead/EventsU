@@ -1,7 +1,7 @@
 import { store, type SortKey } from '../store';
 import type { Derived, Listing } from '../derive';
 import { CATEGORIES, iconSvg } from '../categories';
-import { rangeLabel, shiftRange, todayYmd, ymdOf, formatDayShort, type Range } from '../time';
+import { rangeBounds, rangeLabel, shiftRange, todayYmd, ymdOf, formatDayShort, type Range } from '../time';
 import { $, esc } from './dom';
 import { listItemHtml } from './listItem';
 
@@ -131,7 +131,7 @@ export class Panel {
     this.lookup.clear();
     for (const l of d.listings) this.lookup.set(l.key, l);
     const s = store.state;
-    const mapped = d.listings.filter((l) => l.building);
+    const mapped = d.listings.filter((l) => l.building && d.byBuilding.has(l.building.id));
     const offCount = d.listings.length - mapped.length;
     $('#count', this.root).innerHTML = `<b>${d.total}</b> event${d.total === 1 ? '' : 's'}${offCount ? ` · ${offCount} not on map` : ''}`;
 
@@ -146,6 +146,7 @@ export class Panel {
     const parts: string[] = [];
     const groupByDay = s.sort === 'time' && s.range !== 'day';
     const groupByBuilding = s.sort === 'building';
+    const windowFrom = rangeBounds(s.range, s.date).from;
     let lastDay = '';
     let lastBuilding = '';
     for (const l of mapped) {
@@ -155,18 +156,26 @@ export class Panel {
         parts.push(`<div class="day-head bldg-head">${esc(l.building!.name)} <span>${n}</span></div>`);
       }
       if (groupByDay) {
-        const day = ymdOf(l.start);
+        // Events that began before the window (multi-day) are grouped under its first day.
+        const shown = l.start < windowFrom ? windowFrom : l.start;
+        const day = ymdOf(shown);
         if (day !== lastDay) {
-          parts.push(`<div class="day-head">${esc(formatDayShort(l.start))}${day === todayYmd() ? ' <span>Today</span>' : ''}</div>`);
+          parts.push(`<div class="day-head">${esc(formatDayShort(shown))}${day === todayYmd() ? ' <span>Today</span>' : ''}</div>`);
           lastDay = day;
         }
       }
-      parts.push(listItemHtml(l, { showDay: !groupByDay && s.range !== 'day', selected: l.key === s.selected }));
+      parts.push(listItemHtml(l, { showDay: !groupByDay && s.range !== 'day', selected: l.key === s.selected, windowFrom }));
     }
 
     const off = (['online', 'offcampus', 'unmatched'] as const).filter((k) => d.offMap[k].length);
-    if (off.length) {
+    if (off.length || d.otherCampus.length) {
       parts.push(`<div class="off-head">Not on the map</div>`);
+      if (d.otherCampus.length) {
+        parts.push(`<details class="off-group" ${d.otherCampus.length <= 4 ? 'open' : ''}>
+          <summary>On East Campus <span>${d.otherCampus.length}</span></summary>
+          ${d.otherCampus.map((l) => listItemHtml(l, { showDay: s.range !== 'day', selected: l.key === s.selected })).join('')}
+        </details>`);
+      }
       for (const k of off) {
         parts.push(`<details class="off-group" ${d.offMap[k].length <= 4 ? 'open' : ''}>
           <summary>${OFF_LABELS[k]} <span>${d.offMap[k].length}</span></summary>

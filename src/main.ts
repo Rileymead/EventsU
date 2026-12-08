@@ -58,7 +58,7 @@ map.addControl(buildingLayer.overlay as unknown as maplibregl.IControl);
 // ---------- Data ----------
 const buildings = new Map<string, BuildingInfo>();
 let eventsFile: EventsFile | null = null;
-let derived: Derived = { listings: [], byBuilding: new Map(), offMap: { online: [], offcampus: [], unmatched: [] }, total: 0 };
+let derived: Derived = { listings: [], byBuilding: new Map(), offMap: { online: [], offcampus: [], unmatched: [] }, otherCampus: [], total: 0 };
 const lookup = new Map<string, Listing>();
 
 async function loadJson<T>(path: string): Promise<T> {
@@ -86,7 +86,11 @@ async function loadBuildings(id: CampusId) {
 }
 
 const buildingsReady = loadBuildings(campusId);
-const eventsReady = loadJson<EventsFile>('data/events.json').catch((err) => {
+// The other campus's buildings are loaded for names only, so its events can be listed.
+const otherReady = loadBuildings(campusId === 'city' ? 'east' : 'city').catch(() => null);
+// ?sample loads the labelled sample file instead of the real feeds.
+const eventsPath = new URLSearchParams(location.search).has('sample') ? 'data/events.sample.json' : 'data/events.json';
+const eventsReady = loadJson<EventsFile>(eventsPath).catch((err) => {
   console.error(err);
   return null;
 });
@@ -103,7 +107,7 @@ buildingLayer.onClick = (id) => openBuilding(id);
 
 function recompute() {
   if (!eventsFile) return;
-  derived = derive(eventsFile.events, buildings, store.state);
+  derived = derive(eventsFile.events, buildings, store.state, campusId);
   lookup.clear();
   for (const l of derived.listings) lookup.set(l.key, l);
   panel.render(derived);
@@ -171,8 +175,9 @@ function selectListing(key: string) {
   store.set({ selected: key, building: l.building?.id ?? null });
   panel.highlight(key);
   card.showEvent(l, { fromBuilding, buildingCount: fromBuilding ? derived.byBuilding.get(fromBuilding.id)!.length : 0 });
-  setSelectedBuilding(l.building?.id ?? null);
-  if (l.building) flyToBuilding(l.building);
+  const here = l.building && l.building.campus === campusId ? l.building : null;
+  setSelectedBuilding(here?.id ?? null);
+  if (here) flyToBuilding(here);
 }
 
 function openBuilding(id: string) {
@@ -215,8 +220,13 @@ map.on('load', async () => {
   const fc = await buildingsReady;
   buildingLayer.setData(fc);
   (map.getSource('building-labels') as maplibregl.GeoJSONSource | undefined)?.setData(labelPoints(fc));
+  await otherReady;
   eventsFile = await eventsReady;
   if (eventsFile) {
+    for (const [id, name] of Object.entries(eventsFile.buildingNames ?? {})) {
+      const b = buildings.get(id);
+      if (b) b.name = name;
+    }
     showSourceBadge(eventsFile);
     recompute();
   } else {

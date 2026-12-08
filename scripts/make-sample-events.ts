@@ -1,5 +1,5 @@
 /**
- * Writes clearly-labelled SAMPLE events to public/data/events.json so the UI can
+ * Writes clearly-labelled SAMPLE events to public/data/events.sample.json so the UI can
  * be developed and demoed without the live feeds. Every record has sample: true,
  * no link to a real listing, and "Sample" in the host name.
  *
@@ -170,5 +170,5 @@ const file: EventsFile = {
   ],
   events,
 };
-writeFileSync(new URL('../public/data/events.json', import.meta.url), JSON.stringify(file, null, 1));
-console.log(`Wrote ${events.length} SAMPLE events to public/data/events.json`);
+writeFileSync(new URL('../public/data/events.sample.json', import.meta.url), JSON.stringify(file, null, 1));
+console.log(`Wrote ${events.length} SAMPLE events to public/data/events.sample.json (open the app with ?sample to use it)`);

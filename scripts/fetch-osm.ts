@@ -37,10 +37,10 @@ const FALLBACK_HEIGHT = 10;
 
 async function overpass(query: string): Promise<unknown> {
   let lastErr: unknown;
-  for (let round = 0; round < 4; round++) {
+  for (let round = 0; round < 10; round++) {
     if (round) {
-      console.log(`  retrying in ${15 * round}s…`);
-      await new Promise((r) => setTimeout(r, 15_000 * round));
+      console.log(`  retrying in ${Math.min(15 * round, 60)}s…`);
+      await new Promise((r) => setTimeout(r, Math.min(15_000 * round, 60_000)));
     }
     for (const url of ENDPOINTS) {
       try {
@@ -174,6 +174,41 @@ out body; >; out skel qt;`;
           cx: round(c[0]),
           cy: round(c[1]),
         },
+      });
+    } else if (
+      t.name &&
+      /^(stadium|pitch|track)$/.test(t.leisure ?? '') &&
+      (gtype === 'Polygon' || gtype === 'MultiPolygon')
+    ) {
+      // Named sports venues without a building outline (e.g. Hawks Field) become
+      // low "venue" shapes so markers and location aliases can point at them.
+      const c = centroid(f).geometry.coordinates;
+      if (c[0] >= w && c[0] <= e && c[1] >= s && c[1] <= n) {
+        buildings.push({
+          type: 'Feature',
+          id: osmId,
+          geometry: { ...f.geometry, coordinates: roundCoords((f.geometry as Polygon).coordinates) } as Polygon,
+          properties: {
+            id: osmId.replace('/', ':'),
+            name: t.name,
+            shortName: t.short_name ?? t.alt_name ?? null,
+            addr: null,
+            type: `venue:${t.leisure}`,
+            height: t.leisure === 'stadium' ? 4 : 1,
+            minHeight: 0,
+            heightEstimated: true,
+            onCampus: campusAreas.some((a) => pointInPoly(c, a.geometry)),
+            campus: id,
+            area: Math.round(area(f)),
+            cx: round(c[0]),
+            cy: round(c[1]),
+          },
+        });
+      }
+      grounds.push({
+        type: 'Feature',
+        geometry: { ...f.geometry, coordinates: roundCoords((f.geometry as Polygon).coordinates) } as Polygon,
+        properties: { kind: t.leisure, name: t.name ?? null },
       });
     } else if (t.highway && gtype === 'LineString') {
       const cls = /^(motorway|trunk|primary|secondary)/.test(t.highway)
