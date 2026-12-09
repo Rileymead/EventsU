@@ -10,6 +10,14 @@ export function whereText(l: Listing): string {
   return e.locationText || 'Location not listed';
 }
 
+/** Short place for list rows: the building only (room and host are in the card). */
+function placeText(l: Listing): string {
+  const e = l.event;
+  if (l.building) return l.building.name;
+  if (e.locationStatus === 'online') return 'Online';
+  return e.locationText || 'Location not listed';
+}
+
 /** Compact row used in the side list and in building cards. */
 export function listItemHtml(l: Listing, opts: { showDay?: boolean; selected?: boolean; windowFrom?: Date } = {}): string {
   const e = l.event;
@@ -23,7 +31,7 @@ export function listItemHtml(l: Listing, opts: { showDay?: boolean; selected?: b
       <span class="li-icon" title="${c.label}">${iconSvg(e.category, 15)}</span>
       <span class="li-main">
         <span class="li-title">${esc(e.title)}</span>
-        <span class="li-meta">${esc(whereText(l))}${e.host ? ` · ${esc(e.host)}` : ''}</span>
+        <span class="li-meta">${esc(placeText(l))}</span>
       </span>
       <span class="li-time">${opts.showDay ? `<span>${formatDayShort(l.start)}</span>` : ''}${time}${repeat}${e.sample ? '<span class="tag-sample">Sample</span>' : ''}</span>
     </button>`;

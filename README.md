@@ -1,4 +1,4 @@
-# EventsU
+# EventU
 
 An interactive 3D event map of the University of Nebraska–Lincoln campus: holographic buildings from
 OpenStreetMap, glowing event markers, and a filterable list of what's happening on City Campus and East Campus.
@@ -80,13 +80,17 @@ labelled sample data for that case (see below).
 - **City / East** at the top switches campus.
 - Time range: Day, Week (Sunday–Saturday) or Month, with arrows, a date picker and Today. All times are
   America/Chicago.
-- Category chips filter the list and map; Alt-click or double-click a chip to show only that category.
-- Sort by start time, name or building. Press `/` to jump to search.
+- **Filters** (next to search) opens the category chips and sorting. Double-click or Alt-click a chip to
+  show only that category. Sort by start time, name or building. Press `/` to jump to search.
 - Click a marker, building or list item to fly there and open its card. Markers cluster when zoomed out;
   a building with several events shows a count and lists them.
 - A repeating event shows one marker per day but one entry in the list.
 - The camera is kept in the URL hash and the filters in the query string, so any view can be bookmarked
   or shared (e.g. `?campus=east&range=month&cats=sports`).
+- The event card shows the time, place and host, the weather forecast for the event, every upcoming date of
+  a repeating event, walking directions, an Add to calendar button (.ics file) and a Share link
+  (`?event=…`) that opens the app on that event.
+- The weather chip at the top shows current Lincoln conditions; click it for a 5-day forecast.
 - On phones the list is a bottom sheet: drag or tap its handle to resize it.
 
 ## Other commands
@@ -120,4 +124,6 @@ src/time.ts                   America/Chicago date helpers
 ```
 
 Built with Vite, TypeScript, MapLibre GL JS, deck.gl and supercluster. No API keys or paid services.
+Weather comes from [Open-Meteo](https://open-meteo.com/) (free, no key, CC BY 4.0), fetched by the browser
+and cached for 30 minutes; if it can't be reached, the weather spot simply stays hidden.
 The visual style is inspired by open-world game maps; no game assets are used.

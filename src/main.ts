@@ -1,4 +1,6 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
+import '@fontsource/fredoka/latin-600.css';
+import '@fontsource/fredoka/latin-700.css';
 import '@fontsource/rajdhani/latin-600.css';
 import '@fontsource/rajdhani/latin-700.css';
 import '@fontsource/inter/latin-400.css';
@@ -20,7 +22,8 @@ import { Card } from './ui/card';
 import { Sheet } from './ui/sheet';
 import { esc } from './ui/dom';
 import { CATEGORIES } from './categories';
-import { TZ, todayYmd, type Range } from './time';
+import { TZ, todayYmd, ymdOf, type Range } from './time';
+import { loadWeather, renderWeather } from './weather';
 import type { BuildingInfo, Category, EventsFile } from './types';
 
 type BuildingFC = FeatureCollection<Polygon | MultiPolygon, BuildingProps>;
@@ -350,6 +353,18 @@ map.on('load', async () => {
     $('list').innerHTML = '<div class="empty"><p>Could not load events.json. Run <code>npm run fetch-events</code>.</p></div>';
   }
   document.body.classList.add('ready');
+  // A shared link (?event=…) opens that event.
+  const shared = params.get('event');
+  if (shared && eventsFile) {
+    const ev = eventsFile.events.find((e) => (e.seriesId ?? e.id) === shared);
+    if (ev) {
+      const day = ymdOf(new Date(ev.start));
+      if (!lookup.has(shared)) store.set({ date: day, range: 'week', categories: new Set(CATEGORIES.map((c) => c.id)), query: '' });
+      if (ev.campus && ev.campus !== campusId) await switchCampus(ev.campus, false);
+      selectListing(shared);
+      return;
+    }
+  }
   if (intro) map.flyTo({ ...camera(), padding: viewPadding(), duration: 3200, essential: true, curve: 1.2 });
 });
 
@@ -382,6 +397,27 @@ document.addEventListener('keydown', (e) => {
     qInput.focus();
   }
 });
+
+// ---------- Weather (Open-Meteo, no key) ----------
+const wxBtn = $('weather');
+const wxPanel = $('weather-panel');
+async function refreshWeather() {
+  const w = await loadWeather();
+  card.weather = w;
+  renderWeather(wxBtn, wxPanel, w);
+}
+wxBtn.onclick = () => {
+  wxPanel.hidden = !wxPanel.hidden;
+  wxBtn.setAttribute('aria-expanded', String(!wxPanel.hidden));
+};
+document.addEventListener('click', (e) => {
+  if (!wxPanel.hidden && !(e.target as HTMLElement).closest('#weather, #weather-panel')) {
+    wxPanel.hidden = true;
+    wxBtn.setAttribute('aria-expanded', 'false');
+  }
+});
+void refreshWeather();
+setInterval(refreshWeather, 30 * 60_000);
 
 // ---------- Clock (America/Chicago) ----------
 const clockFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' });

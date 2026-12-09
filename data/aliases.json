@@ -1,6 +1,6 @@
 {
   "_readme": [
-    "Editable location aliases for EventsU. After editing, run: npm run fetch-events -- --cached",
+    "Editable location aliases for EventU. After editing, run: npm run fetch-events -- --cached",
     "",
     "buildings: each entry maps extra spellings to one OpenStreetMap building id (see public/data/*-buildings.geojson).",
     "  'name' is the OSM name, for readability; it is also treated as an alias.",

@@ -27,10 +27,16 @@ export class Panel {
         <span class="grip" aria-hidden="true"></span><span id="sheet-count"></span>
       </button>
       <div class="panel-head">
-        <label class="search">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <input id="q" type="search" placeholder="Search events, hosts, buildings" autocomplete="off" aria-label="Search events" />
-        </label>
+        <div class="search-row">
+          <label class="search">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="q" type="search" placeholder="Search events" autocomplete="off" aria-label="Search events, hosts and buildings" />
+          </label>
+          <button class="filter-btn" id="filter-btn" aria-expanded="false" aria-controls="filters" title="Categories and sorting">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Filters</span><b id="filter-count" hidden></b>
+          </button>
+        </div>
 
         <div class="timebar" role="group" aria-label="Time window">
           <select id="range" aria-label="Time range">
@@ -47,22 +53,24 @@ export class Panel {
           <button class="tb-btn tb-today" id="today">Today</button>
         </div>
 
-        <div class="chips" role="group" aria-label="Categories">
-          ${CATEGORIES.map(
-            (c) => `<button class="chip" data-cat="${c.id}" aria-pressed="true" style="--c:${c.color}">${iconSvg(c.id, 13, 2)}<span>${c.label}</span></button>`,
-          ).join('')}
-        </div>
-
-        <div class="listbar">
-          <span id="count" aria-live="polite"></span>
-          <label class="sort">Sort
+        <div class="filters" id="filters" hidden>
+          <div class="filters-k">Categories <button class="linkish" id="cats-all">All</button></div>
+          <div class="chips" role="group" aria-label="Categories">
+            ${CATEGORIES.map(
+              (c) => `<button class="chip" data-cat="${c.id}" aria-pressed="true" style="--c:${c.color}">${iconSvg(c.id, 13, 2)}<span>${c.label}</span></button>`,
+            ).join('')}
+          </div>
+          <div class="filters-k">Sort by
             <select id="sort" aria-label="Sort events">
               <option value="time">Start time</option>
               <option value="name">Name</option>
               <option value="building">Building</option>
             </select>
-          </label>
+          </div>
+          <p class="filters-tip">Tip: double-click a category to show only that one.</p>
         </div>
+
+        <div class="listbar"><span id="count" aria-live="polite"></span></div>
       </div>
       <div class="panel-list" id="list" tabindex="-1"></div>`;
     this.listEl = $('#list', root);
@@ -106,6 +114,14 @@ export class Panel {
       chip.ondblclick = () => store.set({ categories: new Set([chip.dataset.cat as any]) });
     });
 
+    const fbtn = $('#filter-btn', r);
+    const drawer = $('#filters', r);
+    fbtn.onclick = () => {
+      drawer.hidden = !drawer.hidden;
+      fbtn.setAttribute('aria-expanded', String(!drawer.hidden));
+    };
+    $('#cats-all', r).onclick = () => store.set({ categories: new Set(CATEGORIES.map((c) => c.id)) });
+
     this.listEl.addEventListener('click', (ev) => {
       const btn = (ev.target as HTMLElement).closest<HTMLElement>('[data-key]');
       if (btn) this.handlers.onSelect(btn.dataset.key!);
@@ -128,6 +144,11 @@ export class Panel {
     r.querySelectorAll<HTMLButtonElement>('.chip').forEach((chip) => {
       chip.setAttribute('aria-pressed', String(s.categories.has(chip.dataset.cat as any)));
     });
+    // Badge on the Filters button: how many settings differ from the defaults.
+    const changed = (s.categories.size < CATEGORIES.length ? 1 : 0) + (s.sort !== 'time' ? 1 : 0);
+    const badge = $('#filter-count', r);
+    badge.hidden = !changed;
+    badge.textContent = s.categories.size < CATEGORIES.length ? `${s.categories.size}/${CATEGORIES.length}` : '1';
   }
 
   render(d: Derived, otherCampusName = 'East Campus') {
