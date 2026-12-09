@@ -1,7 +1,7 @@
 import { store, type SortKey } from '../store';
 import type { Derived, Listing } from '../derive';
 import { CATEGORIES, iconSvg } from '../categories';
-import { rangeBounds, rangeLabel, shiftRange, todayYmd, ymdOf, formatDayShort, type Range } from '../time';
+import { rangeBounds, rangeLabel, shiftRange, todayYmd, ymdOf, formatDayShort, formatTime, chicagoToDate, type Range } from '../time';
 import { $, esc } from './dom';
 import { listItemHtml } from './listItem';
 
@@ -19,6 +19,7 @@ export class Panel {
   private root: HTMLElement;
   private listEl: HTMLElement;
   private lookup = new Map<string, Listing>();
+  private scrollToNow = false;
 
   constructor(root: HTMLElement, private handlers: PanelHandlers) {
     this.root = root;
@@ -171,26 +172,51 @@ export class Panel {
     const parts: string[] = [];
     const groupByDay = s.sort === 'time' && s.range !== 'day';
     const groupByBuilding = s.sort === 'building';
-    const windowFrom = rangeBounds(s.range, s.date).from;
+    const window_ = rangeBounds(s.range, s.date);
+    const now = new Date();
+    const todayStart = chicagoToDate(todayYmd());
+    const nowInWindow = now >= window_.from && now < window_.to;
+    const isPast = (l: Listing) => new Date(l.event.end ?? l.event.start).getTime() < now.getTime();
+
+    // Day each row is listed under: its start, but never before the window, and events still
+    // running from an earlier day are listed under Today (as "Ongoing").
+    const shownDay = (l: Listing) =>
+      nowInWindow && l.start < todayStart && !isPast(l) ? todayStart : l.start < window_.from ? window_.from : l.start;
+    let rows = mapped;
+    if (s.sort === 'time') {
+      rows = mapped
+        // Within a day, finished events come first so the "Now" line splits past from upcoming.
+        .map((l, i) => ({ l, i, d: ymdOf(shownDay(l)), done: isPast(l) ? 0 : 1 }))
+        .sort((a, b) => a.d.localeCompare(b.d) || a.done - b.done || a.i - b.i)
+        .map((x) => x.l);
+    }
+
+    // With time sorting and "now" inside the window, a "Now" line marks where upcoming events start;
+    // the list opens there and earlier events sit above it.
+    const nowIdx = s.sort === 'time' && nowInWindow ? rows.findIndex((l) => !isPast(l) && shownDay(l) >= todayStart) : -1;
+
     let lastDay = '';
     let lastBuilding = '';
-    for (const l of mapped) {
+    rows.forEach((l, i) => {
       if (groupByBuilding && l.building!.id !== lastBuilding) {
         lastBuilding = l.building!.id;
         const n = d.byBuilding.get(lastBuilding)?.length ?? 0;
         parts.push(`<div class="day-head bldg-head">${esc(l.building!.name)} <span>${n}</span></div>`);
       }
+      const shown = shownDay(l);
       if (groupByDay) {
-        // Events that began before the window (multi-day) are grouped under its first day.
-        const shown = l.start < windowFrom ? windowFrom : l.start;
         const day = ymdOf(shown);
         if (day !== lastDay) {
           parts.push(`<div class="day-head">${esc(formatDayShort(shown))}${day === todayYmd() ? ' <span>Today</span>' : ''}</div>`);
           lastDay = day;
         }
       }
-      parts.push(listItemHtml(l, { showDay: !groupByDay && s.range !== 'day', selected: l.key === s.selected, windowFrom }));
-    }
+      if (i === nowIdx && i > 0) parts.push(`<div class="now-line" id="now-line"><span>Now · ${esc(formatTime(now))}</span></div>`);
+      // Rows listed later than they started show "Ongoing" instead of a start time.
+      const from = shown > l.start ? shown : window_.from;
+      parts.push(listItemHtml(l, { showDay: !groupByDay && s.range !== 'day', selected: l.key === s.selected, windowFrom: from }));
+    });
+    this.scrollToNow = nowIdx > 0;
 
     const off = (['online', 'offcampus', 'unmatched'] as const).filter((k) => d.offMap[k].length);
     if (off.length || d.otherCampus.length) {
@@ -209,6 +235,14 @@ export class Panel {
       }
     }
     this.listEl.innerHTML = parts.join('');
+    this.listEl.scrollTop = 0;
+    if (this.scrollToNow) {
+      // Put the "Now" line just under the sticky day header; earlier events stay above.
+      const line = $('#now-line', this.listEl);
+      const head = this.listEl.querySelector<HTMLElement>('.day-head');
+      const top = line.getBoundingClientRect().top - this.listEl.getBoundingClientRect().top;
+      this.listEl.scrollTop = Math.max(0, top - (head?.offsetHeight ?? 0) - 2);
+    }
   }
 
   highlight(key: string | null) {

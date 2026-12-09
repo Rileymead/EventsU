@@ -78,6 +78,7 @@ labelled sample data for that case (see below).
 - Drag to pan, scroll or pinch to zoom, right-drag or Ctrl-drag (two fingers on phones) to rotate and tilt.
   The buttons on the right zoom, reset north, switch 2D/3D and reset the view.
 - **City / East** at the top switches campus.
+- The list opens at today, with a red "Now" line where upcoming events begin; scroll up for earlier ones.
 - Time range: Day, Week (Sunday–Saturday) or Month, with arrows, a date picker and Today. All times are
   America/Chicago.
 - **Filters** (next to search) opens the category chips and sorting. Double-click or Alt-click a chip to
@@ -90,7 +91,7 @@ labelled sample data for that case (see below).
 - The event card shows the time, place and host, the weather forecast for the event, every upcoming date of
   a repeating event, walking directions, an Add to calendar button (.ics file) and a Share link
   (`?event=…`) that opens the app on that event.
-- The weather chip at the top shows current Lincoln conditions; click it for a 5-day forecast.
+- The weather in the EventU bar shows current Lincoln conditions; click it for a 5-day forecast.
 - On phones the list is a bottom sheet: drag or tap its handle to resize it.
 
 ## Other commands

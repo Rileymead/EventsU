@@ -407,6 +407,11 @@ async function refreshWeather() {
   renderWeather(wxBtn, wxPanel, w);
 }
 wxBtn.onclick = () => {
+  // Line the drop-down up under the weather button.
+  const header = wxBtn.closest('header')!.getBoundingClientRect();
+  const btn = wxBtn.getBoundingClientRect();
+  const left = Math.max(0, Math.min(btn.left - header.left, window.innerWidth - header.left - 258));
+  wxPanel.style.setProperty('--wx-left', `${left}px`);
   wxPanel.hidden = !wxPanel.hidden;
   wxBtn.setAttribute('aria-expanded', String(!wxPanel.hidden));
 };
