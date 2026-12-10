@@ -8,6 +8,8 @@ import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import './styles.css';
 import './ui.css';
+import './packs/common.css';
+import './packs/explore.css';
 
 import maplibregl from 'maplibre-gl';
 import type { FeatureCollection, Polygon, MultiPolygon } from 'geojson';
@@ -21,6 +23,8 @@ import { Panel } from './ui/panel';
 import { Card } from './ui/card';
 import { Sheet } from './ui/sheet';
 import { esc } from './ui/dom';
+import { initStylePanel } from './ui/stylePanel';
+import { PACK } from './theme';
 import { CATEGORIES } from './categories';
 import { TZ, todayYmd, ymdOf, type Range } from './time';
 import { loadWeather, renderWeather } from './weather';
@@ -55,6 +59,7 @@ function writeUrl() {
   const parts: string[] = [];
   const add = (k: string, v?: string) => parts.push(v === undefined ? k : `${k}=${encodeURIComponent(v)}`);
   if (params.has('sample')) add('sample');
+  if (params.has('theme')) add('theme', PACK);
   if (campusId !== 'city') add('campus', campusId);
   if (s.range !== 'week') add('range', s.range);
   if (s.date !== todayYmd()) add('date', s.date);
@@ -379,12 +384,15 @@ $('reset-view').onclick = () => {
   map.flyTo({ ...camera(), padding: viewPadding(), duration: reducedMotion ? 0 : 1800, essential: true });
 };
 $('data-badge').onclick = () => $('data-detail').classList.toggle('is-open');
+initStylePanel($('map-style'), $('style-panel'));
 
 const compassIcon = $('compass').querySelector('svg')!;
 const tiltBtn = $('tilt');
 function syncControls() {
   compassIcon.style.transform = `rotate(${-map.getBearing()}deg)`;
   tiltBtn.textContent = map.getPitch() > 10 ? '3D' : '2D';
+  // Explore pack: like a maps app, the compass only shows once the map is rotated.
+  $('compass').classList.toggle('is-north', Math.abs(map.getBearing()) < 0.5);
 }
 map.on('rotate', syncControls);
 map.on('pitch', syncControls);

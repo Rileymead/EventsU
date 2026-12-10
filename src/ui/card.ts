@@ -1,6 +1,6 @@
 import type { Listing } from '../derive';
 import type { BuildingInfo, SourceId } from '../types';
-import { CATEGORY, iconSvg } from '../categories';
+import { CATEGORY, iconSvg, catColor } from '../categories';
 import { formatWhen, formatDayShort, formatTime } from '../time';
 import { esc, safeUrl } from './dom';
 import { listItemHtml, whereText } from './listItem';
@@ -60,6 +60,38 @@ export class Card {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !root.hidden) this.handlers.onClose();
     });
+    this.enableSwipe();
+  }
+
+  /** Phones: drag the card's top (grabber or header) down to dismiss it, like a sheet. */
+  private enableSwipe() {
+    const phone = matchMedia('(max-width: 760px)');
+    let startY = 0;
+    let dy = 0;
+    let active = false;
+    this.root.addEventListener('pointerdown', (e) => {
+      const t = e.target as HTMLElement;
+      if (!phone.matches || !t.closest('.card-grip, .card-top') || t.closest('button, a')) return;
+      active = true;
+      startY = e.clientY;
+      dy = 0;
+      this.root.setPointerCapture(e.pointerId);
+      this.root.classList.add('is-dragging');
+    });
+    this.root.addEventListener('pointermove', (e) => {
+      if (!active) return;
+      dy = Math.max(0, e.clientY - startY);
+      this.root.style.transform = `translateY(${dy}px)`;
+    });
+    const end = () => {
+      if (!active) return;
+      active = false;
+      this.root.classList.remove('is-dragging');
+      this.root.style.transform = '';
+      if (dy > 90) this.handlers.onClose();
+    };
+    this.root.addEventListener('pointerup', end);
+    this.root.addEventListener('pointercancel', end);
   }
 
   hide() {
@@ -68,7 +100,7 @@ export class Card {
   }
 
   private show(html: string) {
-    this.root.innerHTML = `<div class="card-frame">${html}</div>`;
+    this.root.innerHTML = `<div class="card-frame"><div class="card-grip" aria-hidden="true"></div>${html}</div>`;
     this.root.hidden = false;
     // restart entry animation
     this.root.classList.remove('is-open');
@@ -114,7 +146,7 @@ export class Card {
     const addr = l.building?.addr ? `<div class="muted small">${esc(l.building.addr)}</div>` : '';
 
     this.show(`
-      <div class="card-top" style="--c:${c.color}">
+      <div class="card-top" style="--c:${catColor(e.category)}">
         ${opts.fromBuilding ? `<button class="card-back" data-back="${esc(opts.fromBuilding.id)}">‹ ${esc(opts.fromBuilding.name)} (${opts.buildingCount})</button>` : ''}
         <button class="card-close" data-close aria-label="Close">×</button>
         <div class="card-tags">

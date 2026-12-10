@@ -2,7 +2,7 @@ import maplibregl from 'maplibre-gl';
 import Supercluster, { type PointFeature } from 'supercluster';
 import type { BuildingInfo, Category } from '../types';
 import type { Listing } from '../derive';
-import { CATEGORY, iconSvg } from '../categories';
+import { iconSvg, catColor } from '../categories';
 
 interface PointProps {
   buildingId: string;
@@ -100,10 +100,9 @@ export class EventMarkers {
   }
 
   private pointEl(p: PointProps): HTMLElement {
-    const c = CATEGORY[p.category];
     const el = document.createElement('button');
     el.className = `mk${p.live ? ' is-live' : ''}${p.buildingId === this.selected ? ' is-selected' : ''}`;
-    el.style.setProperty('--c', c.color);
+    el.style.setProperty('--c', catColor(p.category));
     el.style.setProperty('--d', `${(hash(p.buildingId) % 1000) / 1000}`);
     el.setAttribute('aria-label', `${p.count} event${p.count > 1 ? 's' : ''} here`);
     el.innerHTML = `
@@ -130,7 +129,7 @@ export class EventMarkers {
       .map(([k, v]) => {
         const s = (acc / total) * 360;
         acc += v ?? 0;
-        return `${CATEGORY[k as Category].color} ${s}deg ${(acc / total) * 360}deg`;
+        return `${catColor(k as Category)} ${s}deg ${(acc / total) * 360}deg`;
       })
       .join(', ');
     el.style.setProperty('--ring', `conic-gradient(${stops})`);

@@ -1,7 +1,7 @@
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import { SolidPolygonLayer, PathLayer, LineLayer } from '@deck.gl/layers';
 import type { Feature, FeatureCollection, Polygon, MultiPolygon, Position } from 'geojson';
-import { THEME } from '../theme';
+import { THEME, PACK, EXPLORE_PALETTE } from '../theme';
 
 export interface BuildingProps {
   id: string;
@@ -129,6 +129,64 @@ export class BuildingLayer {
   }
 
   private render() {
+    if (PACK === 'holo') this.renderHolo();
+    else this.renderSolid();
+  }
+
+  /** Explore pack: opaque, lit extrusions (like a maps app's 3D view) with crisp roof outlines. */
+  private renderSolid() {
+    const B = EXPLORE_PALETTE.buildings;
+    const ev = this.eventful;
+    const trig = [this.selected, ev.size, [...ev].join(',').length];
+    const fill = (p: BuildingProps) => {
+      const t = this.tone(p);
+      return t === 'selected' ? B.selected : t === 'event' ? B.event : t === 'campus' ? B.campus : B.city;
+    };
+    const edge = (p: BuildingProps) => {
+      const t = this.tone(p);
+      return t === 'selected' ? B.edgeSelected : t === 'event' ? B.edgeEvent : B.edge;
+    };
+    this.overlay.setProps({
+      layers: [
+        new SolidPolygonLayer<PolyPart>({
+          id: 'bldg-fill',
+          data: this.parts,
+          extruded: true,
+          getPolygon: (d: PolyPart) => d.rings as any,
+          getElevation: (d: PolyPart) => d.props.height,
+          getFillColor: (d: PolyPart) => fill(d.props),
+          material: { ambient: 0.62, diffuse: 0.5, shininess: 12, specularColor: [40, 40, 40] },
+          pickable: true,
+          onClick: (info: { object?: PolyPart }) => {
+            const id = info.object?.props.id;
+            if (id && this.eventful.has(id)) this.onClick?.(id);
+            return !!id;
+          },
+          onHover: (info: { object?: PolyPart }) => {
+            const id = info.object?.props.id;
+            this.hoverEventful = !!id && this.eventful.has(id);
+          },
+          transitions: { getFillColor: 250 },
+          updateTriggers: { getFillColor: trig },
+          beforeId: this.beforeId,
+        } as any),
+        new PathLayer<RoofPath>({
+          id: 'bldg-roof',
+          data: this.roofs,
+          getPath: (d: RoofPath) => d.path,
+          getColor: (d: RoofPath) => edge(d.props),
+          getWidth: (d: RoofPath) => (d.props.id === this.selected ? 2 : 1),
+          widthUnits: 'pixels',
+          widthMinPixels: 1,
+          updateTriggers: { getColor: trig, getWidth: trig },
+          beforeId: this.beforeId,
+        } as any),
+      ],
+    });
+  }
+
+  /** Holo pack: additive glowing glass. */
+  private renderHolo() {
     const sel = this.selected;
     const ev = this.eventful;
     const trig = [sel, ev.size, [...ev].join(',').length];

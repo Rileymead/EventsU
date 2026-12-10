@@ -3,9 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#070d1c" />
+    <meta name="theme-color" content="#f2efe9" />
+    <meta name="description" content="Find what's happening on campus: a 3D map of events you can filter by day, category and place." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="EventU" />
     <title>EventU · UNL Campus Event Map</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      // Texture pack + light/dark, applied before first paint (see src/theme.ts).
+      (function () {
+        var d = document.documentElement, q = new URLSearchParams(location.search), p = q.get('theme'), a = 'auto';
+        try {
+          if (p !== 'holo' && p !== 'explore') p = localStorage.getItem('eventu-pack');
+          a = localStorage.getItem('eventu-appearance') || 'auto';
+        } catch (e) {}
+        if (p !== 'holo') p = 'explore';
+        var dark = p === 'holo' || a === 'dark' || (a !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        d.dataset.pack = p;
+        d.dataset.scheme = dark ? 'dark' : 'light';
+        d.dataset.appearance = a;
+        d.style.colorScheme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]').content = p === 'holo' ? '#070d1c' : dark ? '#1e1f22' : '#f2efe9';
+      })();
+    </script>
   </head>
   <body>
     <div id="map" aria-label="3D map of the University of Nebraska–Lincoln campus"></div>
@@ -14,9 +38,10 @@
 
     <header class="hud hud-top">
       <div class="brand">
-        <div>
+        <span class="logo-icon" aria-hidden="true"><svg viewBox="0 0 64 64" width="32" height="32"><use href="#app-icon"/></svg></span>
+        <div class="brand-id">
           <div class="logo" role="img" aria-label="EventU"><span class="logo-word" data-text="Event">Event</span><span class="logo-u" data-text="U">U</span></div>
-          <div class="brand-sub"><span id="campus-name">City Campus</span> · <span id="clock">--:--</span> CT</div>
+          <div class="brand-sub"><span id="campus-name">City Campus</span><span class="sep"> · </span><span id="clock">--:--</span> CT</div>
         </div>
         <button id="weather" class="weather" hidden aria-expanded="false" aria-controls="weather-panel"></button>
         <button id="data-badge" class="data-badge" hidden>Sample data</button>
@@ -33,17 +58,49 @@
     <section id="card" class="card" hidden aria-live="polite"></section>
 
     <nav class="hud hud-controls" aria-label="Map controls">
-      <button class="ctl" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
-      <button class="ctl" id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+      <div class="ctl-group">
+        <button class="ctl" id="map-style" title="Map style" aria-label="Map style" aria-expanded="false" aria-controls="style-panel">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 6.5 9 4l6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>
+        </button>
+        <button class="ctl" id="tilt" title="Toggle 2D / 3D" aria-label="Toggle 2D or 3D view">3D</button>
+      </div>
+      <div class="ctl-group ctl-zoom">
+        <button class="ctl" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+        <button class="ctl" id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+      </div>
       <button class="ctl" id="compass" title="Reset north (drag map with right button or Ctrl to rotate)" aria-label="Reset north">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l4 9h-8z" fill="#d00000"/><path d="M12 21l-4-9h8z" fill="currentColor" opacity=".55"/></svg>
       </button>
-      <button class="ctl" id="tilt" title="Toggle 2D / 3D" aria-label="Toggle 2D or 3D view">3D</button>
-      <button class="ctl ctl-reset" id="reset-view" title="Reset view" aria-label="Reset view">
-        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <button class="ctl ctl-reset" id="reset-view" title="Back to campus" aria-label="Reset view to campus">
+        <svg class="ico-holo" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="ico-explore" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20.5 3.5 3.8 10.6c-.7.3-.6 1.3.1 1.5l6.6 1.5 1.5 6.6c.2.7 1.2.8 1.5.1z" fill="currentColor"/></svg>
         <span>Reset</span>
       </button>
     </nav>
+
+    <div id="style-panel" class="style-panel" role="dialog" aria-label="Map style" hidden>
+      <div class="sp-head"><b>Map style</b><button class="sp-close" data-close-style aria-label="Close">×</button></div>
+      <div class="sp-packs" role="radiogroup" aria-label="Texture pack"></div>
+      <div class="sp-row" id="sp-appearance">
+        <span>Appearance</span>
+        <div class="seg" role="radiogroup" aria-label="Appearance">
+          <button data-appearance="auto" role="radio">Auto</button>
+          <button data-appearance="light" role="radio">Light</button>
+          <button data-appearance="dark" role="radio">Dark</button>
+        </div>
+      </div>
+    </div>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="app-icon-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a5c"/><stop offset="1" stop-color="#d70015"/></linearGradient>
+        <symbol id="app-icon" viewBox="0 0 64 64">
+          <rect width="64" height="64" rx="15" fill="url(#app-icon-g)"/>
+          <path d="M32 11c-8.6 0-15.5 6.7-15.5 15.1C16.5 37.4 32 53 32 53s15.5-15.6 15.5-26.9C47.5 17.7 40.6 11 32 11z" fill="#fff"/>
+          <path d="M26 21v7.2a6 6 0 0 0 12 0V21" fill="none" stroke="#e0182b" stroke-width="4.2" stroke-linecap="round"/>
+        </symbol>
+      </defs>
+    </svg>
 
     <footer class="attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · Weather <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Not an official UNL site</footer>
 

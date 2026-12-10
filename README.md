@@ -28,6 +28,26 @@ npm run build
 npm run preview
 ```
 
+## Texture packs (looks)
+
+The app ships with two complete looks. Pick one with the **map button** (top of the map controls), or
+link straight to one with `?theme=explore` / `?theme=holo`. The choice is remembered on that device.
+
+| Pack | What it looks like |
+| --- | --- |
+| **Explore** (default) | A clean maps-app style: frosted rounded cards, system font, solid shaded 3D buildings, round category pins, cased roads and green grounds. Follows the phone's light/dark setting, or force Light/Dark in the picker. Built phone-first: full-screen map, a bottom sheet for the list, the event card as a swipe-to-dismiss sheet, and controls up top out of your thumb's way. |
+| **Hologram** | The original glowing night HUD with additive "glass" buildings and scanlines. |
+
+A pack is three pieces: map colours in `src/theme.ts` (used by `src/map/style.ts`), the 3D building
+treatment in `src/map/buildings.ts`, and a CSS skin scoped by `<html data-pack="…">` in `src/packs/`.
+Category colours are CSS variables (`--cat-sports` etc.), so a pack can recolour them too.
+
+### Install it like an app
+
+EventU is a Progressive Web App. On iPhone, open it in Safari, tap Share, then **Add to Home Screen**; on
+Android, Chrome offers **Install app**. It then opens full-screen with its own icon. (Install needs the
+site to be served over HTTPS, e.g. GitHub Pages.)
+
 ## Refresh the events
 
 The browser never calls the event sites. A script downloads every source and writes one file,
@@ -89,7 +109,7 @@ labelled sample data for that case (see below).
 ## Using the map
 
 - Drag to pan, scroll or pinch to zoom, right-drag or Ctrl-drag (two fingers on phones) to rotate and tilt.
-  The buttons on the right zoom, reset north, switch 2D/3D and reset the view.
+  The buttons on the right pick the map style, switch 2D/3D, zoom, reset north and go back to campus.
 - **City / East** at the top switches campus.
 - The list opens at today, with a red "Now" line where upcoming events begin; scroll up for earlier ones.
 - Time range: Day, Week (Sunday–Saturday) or Month, with arrows, a date picker and Today. All times are
@@ -105,7 +125,9 @@ labelled sample data for that case (see below).
   a repeating event, walking directions, an Add to calendar button (.ics file) and a Share link
   (`?event=…`) that opens the app on that event.
 - The weather in the EventU bar shows current Lincoln conditions; click it for a 5-day forecast.
-- On phones the list is a bottom sheet: drag or tap its handle to resize it.
+- On phones the list is a bottom sheet: drag or tap its handle to resize it. Tapping search opens it full
+  height. In the Explore pack the event card is a sheet too: drag its top down to close it.
+- The map button in the controls switches texture pack and light/dark (see "Texture packs" above).
 
 ## Other commands
 
@@ -132,7 +154,10 @@ scripts/lib/                  iCalendar parser, text cleanup, location matcher, 
 scripts/fetch-osm.ts          downloads and converts OSM data
 src/main.ts                   app wiring: map, campus toggle, selection, URL state
 src/map/                      map style, 3D building layer (deck.gl), event markers
-src/ui/                       side panel / bottom sheet, event card
+src/ui/                       side panel / bottom sheet, event card, map-style picker
+src/theme.ts                  texture packs: map and building palettes, light/dark
+src/packs/                    CSS skins per texture pack (explore.css; holo is styles.css + ui.css)
+public/manifest.webmanifest   app install info; icons in public/icons/
 src/derive.ts                 filtering, sorting, grouping
 src/time.ts                   America/Chicago date helpers
 ```

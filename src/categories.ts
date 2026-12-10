@@ -57,6 +57,11 @@ export const CATEGORY: Record<Category, CategoryDef> = Object.fromEntries(
   CATEGORIES.map((c) => [c.id, c]),
 ) as Record<Category, CategoryDef>;
 
+/** Category colour as CSS: the pack's --cat-<id> variable, falling back to the holo colour. */
+export function catColor(cat: Category): string {
+  return `var(--cat-${cat}, ${CATEGORY[cat].color})`;
+}
+
 export function iconSvg(cat: Category, size = 16, stroke = 1.8): string {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CATEGORY[cat].icon}</svg>`;
 }

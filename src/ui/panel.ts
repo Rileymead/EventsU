@@ -1,6 +1,6 @@
 import { store, type SortKey } from '../store';
 import type { Derived, Listing } from '../derive';
-import { CATEGORIES, iconSvg } from '../categories';
+import { CATEGORIES, iconSvg, catColor } from '../categories';
 import { rangeBounds, rangeLabel, shiftRange, todayYmd, ymdOf, formatDayShort, formatTime, chicagoToDate, type Range } from '../time';
 import { $, esc } from './dom';
 import { listItemHtml } from './listItem';
@@ -58,7 +58,7 @@ export class Panel {
           <div class="filters-k">Categories <button class="linkish" id="cats-all">All</button></div>
           <div class="chips" role="group" aria-label="Categories">
             ${CATEGORIES.map(
-              (c) => `<button class="chip" data-cat="${c.id}" aria-pressed="true" style="--c:${c.color}">${iconSvg(c.id, 13, 2)}<span>${c.label}</span></button>`,
+              (c) => `<button class="chip" data-cat="${c.id}" aria-pressed="true" style="--c:${catColor(c.id)}">${iconSvg(c.id, 13, 2)}<span>${c.label}</span></button>`,
             ).join('')}
           </div>
           <div class="filters-k">Sort by

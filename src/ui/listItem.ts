@@ -1,5 +1,5 @@
 import type { Listing } from '../derive';
-import { CATEGORY, iconSvg } from '../categories';
+import { CATEGORY, iconSvg, catColor } from '../categories';
 import { formatDayShort, formatTime } from '../time';
 import { esc } from './dom';
 
@@ -27,7 +27,7 @@ export function listItemHtml(l: Listing, opts: { showDay?: boolean; selected?: b
   const repeat = l.occurrences.length > 1 ? `<span class="li-repeat" title="${esc(e.recurrence ?? 'Repeats')}">↻ ${l.occurrences.length}×</span>` : '';
   const past = new Date(e.end ?? e.start).getTime() < Date.now();
   return `
-    <button class="li${opts.selected ? ' is-selected' : ''}${past ? ' is-past' : ''}" data-key="${esc(l.key)}" style="--c:${c.color}">
+    <button class="li${opts.selected ? ' is-selected' : ''}${past ? ' is-past' : ''}" data-key="${esc(l.key)}" style="--c:${catColor(e.category)}">
       <span class="li-icon" title="${c.label}">${iconSvg(e.category, 15)}</span>
       <span class="li-main">
         <span class="li-title">${esc(e.title)}</span>
