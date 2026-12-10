@@ -46,7 +46,45 @@ Category colours are CSS variables (`--cat-sports` etc.), so a pack can recolour
 
 EventU is a Progressive Web App. On iPhone, open it in Safari, tap Share, then **Add to Home Screen**; on
 Android, Chrome offers **Install app**. It then opens full-screen with its own icon. (Install needs the
-site to be served over HTTPS, e.g. GitHub Pages.)
+site to be served over HTTPS, e.g. GitHub Pages, or `npm run phone -- --tunnel` for testing.)
+
+## Open it on your iPhone (or any phone)
+
+```bash
+npm run phone
+```
+
+This builds the app, serves it on your network and prints a **QR code**: point the iPhone's Camera app at
+it and tap the link. The phone must be on the **same Wi-Fi** as the computer.
+
+**On Windows, run this once first**, or Windows Firewall will block the phone (it asks for permission):
+
+```bash
+npm run phone:allow
+```
+
+It adds one firewall rule (port 5173, private networks only) and turns off Windows' automatic block on
+Node.js if that pop-up was ever cancelled. If it says your Wi-Fi is set to **Public**, switch it to Private
+(Settings > Network & internet > Wi-Fi > your network > Network profile type). `npm run phone:disallow`
+removes the rule.
+
+**Still not loading?** Use a temporary internet link instead. It works from any network, including
+cellular, and is HTTPS, so "Add to Home Screen" works too:
+
+```bash
+winget install --id Cloudflare.cloudflared
+```
+
+```bash
+npm run phone -- --tunnel
+```
+
+Scan the second QR code. The link lasts until you press Ctrl+C, and anyone who has it can open the app
+meanwhile. Use `npm run phone -- --dev` for the live dev server instead (edits reload on the phone).
+
+Common causes when the Wi-Fi link won't load: the phone is on cellular or a guest network, a VPN is on
+(computer or phone), the Wi-Fi isolates devices (common on school and hotel networks; use `--tunnel`), or
+another `npm run dev` is already using port 5173.
 
 ## Refresh the events
 
@@ -152,6 +190,7 @@ scripts/fetch-events.ts       downloads the sources and writes events.json
 scripts/sources/              one adapter per source
 scripts/lib/                  iCalendar parser, text cleanup, location matcher, categories
 scripts/fetch-osm.ts          downloads and converts OSM data
+scripts/phone.ts              npm run phone: serve on the network with a QR code (or an HTTPS tunnel)
 src/main.ts                   app wiring: map, campus toggle, selection, URL state
 src/map/                      map style, 3D building layer (deck.gl), event markers
 src/ui/                       side panel / bottom sheet, event card, map-style picker
