@@ -10,7 +10,9 @@
     "fetch-osm": "tsx scripts/fetch-osm.ts",
     "fetch-events": "tsx scripts/fetch-events.ts",
     "typecheck": "tsc --noEmit",
-    "sample-events": "tsx scripts/make-sample-events.ts"
+    "sample-events": "tsx scripts/make-sample-events.ts",
+    "schedule-weekly": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/install-weekly-fetch.ps1",
+    "unschedule-weekly": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/remove-weekly-fetch.ps1"
   },
   "dependencies": {
     "@deck.gl/core": "^9.4.2",

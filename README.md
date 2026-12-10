@@ -42,6 +42,19 @@ It fetches 7 days back and 90 days ahead, removes duplicates, matches each locat
 prints a summary. If a source fails, its previous events are kept and the app's data badge shows
 "Feed issue". Raw downloads are cached in `.cache/`.
 
+### Refresh automatically every Monday (Windows)
+
+```bash
+npm run schedule-weekly
+```
+
+This creates a Windows scheduled task, "EventU weekly events", that runs `npm run fetch-events` every
+Monday at 7:00 AM. If the computer is off or asleep then, it runs as soon as possible afterwards. It
+needs no administrator rights and runs only while you are signed in. Output goes to
+`.cache/weekly-fetch.log`. To test it right away, run `Start-ScheduledTask -TaskName "EventU weekly events"`;
+to remove it, run `npm run unschedule-weekly`. The task is tied to the folder you ran the command in, so
+run it again if you move the project.
+
 ### Fixing locations
 
 Locations are matched to buildings only through names: the building's own OpenStreetMap name, plus the
