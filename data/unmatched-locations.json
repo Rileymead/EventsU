@@ -1,78 +1,160 @@
 {
-  "generatedAt": "2026-12-08T19:56:38.458Z",
+  "generatedAt": "2026-12-24T04:01:31.942Z",
   "note": "Location texts that matched no building. Add aliases to data/aliases.json, then run: npm run fetch-events -- --cached",
   "unmatched": [
     {
       "location": "(none)",
-      "count": 19,
+      "count": 22,
       "sources": [
-        "unl"
+        "unl",
+        "huskers"
       ],
       "reason": "no location given",
       "example": "Nebraska Nonprofit Management Institute - Understanding Nonprofit Financial Statements: Become a financial leader in the nonprofit industry."
     },
     {
-      "location": "The Post",
+      "location": "Lincoln, Neb.",
+      "count": 6,
+      "sources": [
+        "huskers"
+      ],
+      "reason": "no alias",
+      "example": "Baseball vs. Kansas State"
+    },
+    {
+      "location": "Willa Cather Dining Hall",
+      "count": 3,
+      "sources": [
+        "engage"
+      ],
+      "reason": "no alias",
+      "example": "Gamma Phi Beta Chapter"
+    },
+    {
+      "location": "City and East Campuses",
       "count": 1,
       "sources": [
         "unl"
       ],
       "reason": "no alias",
-      "example": "UNL Jazz Singers at the Capitol Jazz Society"
+      "example": "Finals Fuel"
     },
     {
-      "location": "Platte River",
+      "location": "Mid-Plains Community College",
+      "count": 1,
+      "sources": [
+        "unl"
+      ],
+      "reason": "no alias",
+      "example": "2027 Beef Update and Private Pesticide Applicator Training"
+    },
+    {
+      "location": "Christensen Field Main Arena",
+      "count": 1,
+      "sources": [
+        "unl"
+      ],
+      "reason": "no alias",
+      "example": "The Eastern Nebraska Corn and Soybean Expo"
+    },
+    {
+      "location": "Bassett Community Building",
+      "count": 1,
+      "sources": [
+        "unl"
+      ],
+      "reason": "no alias",
+      "example": "2027 Beef Update and Private Pesticide Applicator Training"
+    },
+    {
+      "location": "Center for Great Plains Studies",
+      "count": 1,
+      "sources": [
+        "unl"
+      ],
+      "reason": "no alias",
+      "example": "Book Review Workshop"
+    },
+    {
+      "location": "Sun Valley Lanes & Games",
+      "count": 1,
+      "sources": [
+        "unl"
+      ],
+      "reason": "no alias",
+      "example": "Life in Lincoln: Lights, Lanes and Laser Tag"
+    },
+    {
+      "location": "Younes South Conference Center",
+      "count": 1,
+      "sources": [
+        "unl"
+      ],
+      "reason": "no alias",
+      "example": "2026 TAPS Awards Banquet"
+    },
+    {
+      "location": "Holt County Annex Building",
+      "count": 1,
+      "sources": [
+        "unl"
+      ],
+      "reason": "no alias",
+      "example": "2027 Beef Update and Private Pesticide Applicator Training"
+    },
+    {
+      "location": "Prehistoric Putt",
+      "count": 1,
+      "sources": [
+        "unl"
+      ],
+      "reason": "no alias",
+      "example": "Life in Lincoln: Mini Golf at Prehistoric Putt"
+    },
+    {
+      "location": "Swanson Auditorium",
       "count": 1,
       "sources": [
         "engage"
       ],
       "reason": "no alias",
-      "example": "RHA General Assembly"
+      "example": "Pi Kappa Alpha"
     },
     {
-      "location": "Ubuntu (Room 202)",
+      "location": "Pioneers room",
       "count": 1,
       "sources": [
         "engage"
       ],
       "reason": "no alias",
-      "example": "Chi Alpha Large Group Service"
+      "example": "Christian Student Fellowship"
     },
     {
-      "location": "Sigma Chi Fraternity House",
+      "location": "pioneers room",
       "count": 1,
       "sources": [
         "engage"
       ],
       "reason": "no alias",
-      "example": "Sigma Chi Gingerbread Smash"
+      "example": "Christian Student Fellowship"
     },
     {
-      "location": "Architecture Hall Gallery",
+      "location": "Red Cloud Room A",
       "count": 1,
       "sources": [
         "engage"
       ],
       "reason": "no alias",
-      "example": "AIAS Gingerbread House Building"
+      "example": "Student Mobilization Meeting"
     },
     {
-      "location": "TBD",
+      "location": "Ubuntu Room/202",
       "count": 1,
       "sources": [
         "engage"
       ],
       "reason": "no alias",
-      "example": "2026 NSLS Make-Up event"
-    },
-    {
-      "location": "Room A211",
-      "count": 1,
-      "sources": [
-        "engage"
-      ],
-      "reason": "no alias",
-      "example": "General Meeting"
+      "example": "MCLA Spring Welcome"
     },
     {
       "location": "Nebraska Rifle Range",
@@ -82,6 +164,15 @@
       ],
       "reason": "no alias",
       "example": "Rifle vs. Ohio State"
+    },
+    {
+      "location": "Sun Valley Lanes",
+      "count": 1,
+      "sources": [
+        "huskers"
+      ],
+      "reason": "no alias",
+      "example": "Bowling vs. Conference USA Championships"
     }
   ]
 }

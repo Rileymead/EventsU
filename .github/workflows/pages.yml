@@ -1,0 +1,50 @@
+# Builds EventU and hosts it on GitHub Pages: https://rileymead.github.io/EventsU/
+# Runs on every push to the main branch, every morning (to pull in fresh events), and on demand
+# (Actions tab > "Publish to GitHub Pages" > Run workflow).
+# One-time setup: repository Settings > Pages > Source: "GitHub Actions".
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [claude/compassionate-goldberg-g5kqxq] # the repository's default branch
+  schedule:
+    - cron: '17 11 * * *' # daily, about 5 AM in Lincoln
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Fresh events for the site. If a feed is down, the events.json in the repository is used.
+      - name: Refresh events
+        run: npm run fetch-events
+        continue-on-error: true
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

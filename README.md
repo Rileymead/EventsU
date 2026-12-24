@@ -48,6 +48,17 @@ EventU is a Progressive Web App. On iPhone, open it in Safari, tap Share, then *
 Android, Chrome offers **Install app**. It then opens full-screen with its own icon. (Install needs the
 site to be served over HTTPS, e.g. GitHub Pages, or `npm run phone -- --tunnel` for testing.)
 
+## Live site
+
+**https://rileymead.github.io/EventsU/** — open it on any phone or computer. On iPhone, Safari's Share >
+**Add to Home Screen** installs it as an app.
+
+It is built and hosted by GitHub Actions (`.github/workflows/pages.yml`) on every push to the main branch,
+and again every morning with freshly downloaded events, so it stays current even when your computer is off.
+To update it right away: Actions tab > "Publish to GitHub Pages" > **Run workflow**.
+
+One-time setup, once per repository: **Settings > Pages > Source: GitHub Actions**.
+
 ## Open it on your iPhone (or any phone)
 
 ```bash
