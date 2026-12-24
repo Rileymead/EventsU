@@ -1,4 +1,4 @@
-import type { StyleSpecification } from 'maplibre-gl';
+import maplibregl, { type StyleSpecification } from 'maplibre-gl';
 import { THEME, PACK, EXPLORE_PALETTE } from '../theme';
 import type { CampusId } from '../campuses';
 
@@ -8,7 +8,26 @@ const base = import.meta.env.BASE_URL;
 const root = new URL(base, window.location.href).href;
 const abs = (p: string) => root + p;
 
-export const dataUrl = (campus: CampusId, name: string) => abs(`data/${campus}-${name}.geojson`);
+/**
+ * Map label glyphs. Each range is stored as JSON ({"pbf": "<base64>"}) in public/fonts/<font-slug>/,
+ * not as raw .pbf files in folders with spaces, so any static host serves them (some hosts refuse
+ * unknown file types). This protocol turns them back into the binary MapLibre expects; a range we
+ * don't ship comes back empty, so those characters are simply left out.
+ */
+const GLYPHS = 'eventu-glyphs';
+maplibregl.addProtocol(GLYPHS, async (params) => {
+  const [stack, range] = params.url.slice(`${GLYPHS}://`.length).split('/');
+  const slug = decodeURIComponent(stack).split(',')[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const res = await fetch(abs(`fonts/${slug}/${range}.json`));
+  if (!res.ok) return { data: new ArrayBuffer(0) };
+  const bin = atob(((await res.json()) as { pbf: string }).pbf);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { data: bytes.buffer };
+});
+const glyphs = `${GLYPHS}://{fontstack}/{range}`;
+
+export const dataUrl = (campus: CampusId, name: string) => abs(`data/${campus}-${name}.json`);
 
 /** MapLibre style: no basemap tiles at all, only our local GeoJSON. */
 export function buildStyle(campus: CampusId): StyleSpecification {
@@ -17,10 +36,10 @@ export function buildStyle(campus: CampusId): StyleSpecification {
 
 /** Original holographic night style. */
 function holoStyle(campus: CampusId): StyleSpecification {
-  const data = (name: string) => abs(`data/${campus}-${name}.geojson`);
+  const data = (name: string) => abs(`data/${campus}-${name}.json`);
   return {
     version: 8,
-    glyphs: abs('fonts/{fontstack}/{range}.pbf'),
+    glyphs,
     sources: {
       campus: { type: 'geojson', data: data('campus') },
       grounds: { type: 'geojson', data: data('grounds') },
@@ -168,7 +187,7 @@ function holoStyle(campus: CampusId): StyleSpecification {
 /** "Explore" pack: a clean maps-app look with cased roads, green grounds and sentence-case labels. */
 function exploreStyle(campus: CampusId): StyleSpecification {
   const P = EXPLORE_PALETTE.map;
-  const data = (name: string) => abs(`data/${campus}-${name}.geojson`);
+  const data = (name: string) => abs(`data/${campus}-${name}.json`);
   const roadW = (cls: string, z14: number, z18: number) => ({
     filter: ['==', ['get', 'cls'], cls] as any,
     layout: { 'line-cap': 'round', 'line-join': 'round' } as const,
@@ -183,7 +202,7 @@ function exploreStyle(campus: CampusId): StyleSpecification {
 
   return {
     version: 8,
-    glyphs: abs('fonts/{fontstack}/{range}.pbf'),
+    glyphs,
     ...(P.sky
       ? {
           sky: {

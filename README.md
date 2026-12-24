@@ -122,7 +122,7 @@ under "Not on the map" (online, off campus, or unmatched), and their location te
 
 To place one, add an alias to the right building in `data/aliases.json` (the file explains the format;
 building ids like `way:70870925` are OpenStreetMap ids; search for the building's name in
-`public/data/city-buildings.geojson`, or click the building on openstreetmap.org), then re-run matching without downloading again:
+`public/data/city-buildings.json`, or click the building on openstreetmap.org), then re-run matching without downloading again:
 
 ```bash
 npm run fetch-events -- --cached
@@ -183,9 +183,9 @@ building type (marked `heightEstimated`).
 ```
 data/aliases.json             building aliases, online and off-campus patterns (edit this)
 data/unmatched-locations.json locations that matched nothing (written by fetch-events)
-public/data/*.geojson         OSM buildings, roads, grounds and campus outlines per campus
+public/data/<campus>-*.json   OSM buildings, roads, grounds and campus outlines per campus
 public/data/events.json       all events, written by fetch-events
-public/fonts/                 self-hosted map label glyphs
+public/fonts/                 self-hosted map label glyphs (base64 JSON, read by src/map/style.ts)
 scripts/fetch-events.ts       downloads the sources and writes events.json
 scripts/sources/              one adapter per source
 scripts/lib/                  iCalendar parser, text cleanup, location matcher, categories

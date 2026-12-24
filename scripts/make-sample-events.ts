@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import type { EventItem, EventsFile, Category, SourceId } from '../src/types.ts';
 import { chicagoIso, todayYmd, addDays } from '../src/time.ts';
 
-const buildingsFc = JSON.parse(readFileSync(new URL('../public/data/city-buildings.geojson', import.meta.url), 'utf8'));
+const buildingsFc = JSON.parse(readFileSync(new URL('../public/data/city-buildings.json', import.meta.url), 'utf8'));
 const byName = new Map<string, string>();
 for (const f of buildingsFc.features) if (f.properties.name) byName.set(f.properties.name, f.properties.id);
 const bid = (name: string) => {

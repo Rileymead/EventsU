@@ -244,7 +244,7 @@ out body; >; out skel qt;`;
   mkdirSync(OUT_DIR, { recursive: true });
   const write = (name: string, features: Feature[] | FeatureCollection) => {
     const fc = Array.isArray(features) ? { type: 'FeatureCollection', features } : features;
-    writeFileSync(new URL(`${id}-${name}.geojson`, OUT_DIR), JSON.stringify(fc));
+    writeFileSync(new URL(`${id}-${name}.json`, OUT_DIR), JSON.stringify(fc));
   };
   write('buildings', buildings);
   write('roads', roads);

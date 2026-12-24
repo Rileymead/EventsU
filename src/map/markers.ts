@@ -38,6 +38,8 @@ export class EventMarkers {
   });
   private markers = new Map<string, { marker: maplibregl.Marker; sig: string }>();
   private selected: string | null = null;
+  /** False until setData: the cluster index can't be queried before it has been loaded. */
+  private loaded = false;
 
   constructor(map: maplibregl.Map, handlers: MarkerHandlers) {
     this.map = map;
@@ -58,6 +60,7 @@ export class EventMarkers {
       });
     }
     this.index.load(pts);
+    this.loaded = true;
     this.sync();
   }
 
@@ -69,6 +72,7 @@ export class EventMarkers {
   }
 
   private sync() {
+    if (!this.loaded) return;
     const z = this.map.getZoom();
     const bounds = this.map.getBounds();
     const pad = 0.01;

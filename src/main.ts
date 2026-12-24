@@ -133,7 +133,7 @@ function loadBuildings(id: CampusId): Promise<BuildingFC> {
   if (!footprints.has(id)) {
     footprints.set(
       id,
-      loadJson<BuildingFC>(`data/${id}-buildings.geojson`).then((fc) => {
+      loadJson<BuildingFC>(`data/${id}-buildings.json`).then((fc) => {
         for (const f of fc.features) {
           const p = f.properties;
           if (buildings.has(p.id)) continue;

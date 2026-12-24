@@ -42,7 +42,7 @@ const SOURCES: { id: SourceId; label: string; feed: string; fetch: (f: Date, t: 
 // ---------- buildings + aliases ----------
 const buildings: BuildingRec[] = [];
 for (const campus of ['city', 'east'] as const) {
-  const file = new URL(`public/data/${campus}-buildings.geojson`, ROOT);
+  const file = new URL(`public/data/${campus}-buildings.json`, ROOT);
   if (!existsSync(file)) continue;
   for (const f of JSON.parse(readFileSync(file, 'utf8')).features) {
     const p = f.properties;
